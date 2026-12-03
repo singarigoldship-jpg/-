@@ -3,21 +3,22 @@ const {WebSocketServer}=require("ws");
 const HTML=String.raw`<!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>お絵かきの森</title>
+<title>お絵描きの林</title>
 <style>
 :root{--bg:#fff4dc;--fg:#5a3d2b;--card:#fffdf6;--line:#e0b97a;--acc:#ff8fa3;--acc2:#7ccf8a;--ok:#2e9d4f}
 *{box-sizing:border-box}
 html,body{margin:0;color:var(--fg);font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;background:var(--bg) radial-gradient(circle at 20% 10%,#ffe9f0 0,transparent 40%),radial-gradient(circle at 90% 80%,#dff5e1 0,transparent 40%);background-attachment:fixed;-webkit-tap-highlight-color:transparent}
 #app{max-width:560px;margin:0 auto;padding:10px 10px 30px}
-h1{margin:4px 0 8px;font-size:26px;text-align:center;color:#e0666f;text-shadow:2px 2px 0 #fff}
-.card{background:var(--card);border:3px solid var(--line);border-radius:20px;padding:12px;margin:10px 0;box-shadow:0 4px 0 #e0b97a88}
+h1{margin:4px auto 10px;font-size:26px;text-align:center;color:#fff;text-shadow:0 2px 0 #7a4a22,2px 2px 0 #7a4a22,-2px 2px 0 #7a4a22;background:linear-gradient(#d9a15f,#b87a3b);border:4px solid #7a4a22;border-radius:18px;padding:6px 10px;max-width:420px;box-shadow:0 5px 0 #7a4a22,inset 0 3px 0 #ecc48d}
+body{background-image:radial-gradient(circle at 12px 12px,#fff8 3px,transparent 4px),radial-gradient(circle at 36px 36px,#fff6 2px,transparent 3px);background-size:48px 48px}
+.card{background:linear-gradient(#fffdf6,#fff6e0);border:4px solid #d9a15f;border-radius:22px;padding:12px;margin:10px 0;box-shadow:0 5px 0 #b87a3b,inset 0 0 0 3px #fff}
 input,textarea{width:100%;font-size:16px;padding:10px;border:3px solid var(--line);border-radius:14px;background:#fff;color:var(--fg);margin:4px 0 8px;font-family:inherit}
-button{font-family:inherit;font-size:15px;font-weight:700;border:0;border-radius:14px;padding:10px 14px;background:var(--acc);color:#fff;box-shadow:0 3px 0 #d96b82}
-button:active{transform:translateY(2px);box-shadow:0 1px 0 #d96b82}button:disabled{opacity:.4}
+button{font-family:inherit;font-size:16px;font-weight:700;border:0;border-radius:16px;padding:11px 16px;background:linear-gradient(#ffa7b6,#ff7f98);color:#fff;text-shadow:0 1px 0 #c94a68;box-shadow:0 5px 0 #d96b82,inset 0 2px 0 #ffd0d8;transition:transform .05s}
+button:active,label.tb:active{transform:translateY(4px) scale(.96);box-shadow:0 1px 0 #d96b82;filter:brightness(1.1)}button:disabled{opacity:.4}
 .sub{font-size:12px;opacity:.75}.row{display:flex;gap:8px;align-items:center}.row>input{flex:1}
 #hd{display:flex;justify-content:space-between;align-items:center;font-size:20px;font-weight:700;min-height:48px;gap:6px;background:#fffdf6;border:3px solid var(--line);border-radius:16px;padding:4px 8px;margin-bottom:6px}.bx{font-size:12px;text-align:center;background:#ffe3c2;border-radius:12px;padding:3px 8px;line-height:1.2}.bx b{font-size:22px;color:#e0666f;margin:0 2px}#hint{flex:1;text-align:center;letter-spacing:2px;font-size:20px}
 #main{display:grid;gap:8px}#ans{position:absolute;left:0;right:0;bottom:8%;text-align:center;font-size:34px;font-weight:700;color:#1faa4a;text-shadow:0 0 4px #fff,0 0 4px #fff,0 0 6px #fff;z-index:2;pointer-events:none}
-#pls{display:flex;gap:6px;overflow-x:auto;padding:6px 2px;margin-top:6px}.pc{flex:0 0 84px;background:#fffdf6;border:3px solid var(--line);border-radius:14px;padding:4px;text-align:center;font-size:12px;position:relative}
+#pls{display:flex;gap:6px;overflow-x:auto;padding:6px 2px;margin-top:6px}.pc{flex:0 0 88px;background:linear-gradient(#fffdf6,#ffeccb);border:3px solid #d9a15f;box-shadow:0 3px 0 #b87a3b;border-radius:14px;padding:4px;text-align:center;font-size:12px;position:relative}
 .pc .av{font-size:30px;line-height:1.2}.pc .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc .pt{background:#fff1c9;border-radius:8px;font-weight:700}
 .pc.me{border-color:#e0666f}.pc.dr{background:#ffe3ec}.pc.dr::before{content:"✏️";position:absolute;top:-8px;right:-4px;font-size:18px}.pc.ok{background:#e1f6e5}.pc.ok::after{content:"⭕";position:absolute;top:-8px;left:-4px}
 @media(min-width:820px){#app{max-width:980px}#main{grid-template-columns:1fr 300px}#chat{height:360px!important}}
@@ -36,8 +37,8 @@ button:active{transform:translateY(2px);box-shadow:0 1px 0 #d96b82}button:disabl
 @keyframes stk{from{transform:rotate(-18deg) translateX(-60%);opacity:1}to{transform:rotate(-18deg) translateX(40%);opacity:0}}
 #stage{position:relative;overflow:hidden;border:4px solid #c8955a;border-radius:18px;background:#fff}
 #cv{width:100%;aspect-ratio:4/3;display:block;touch-action:none}
-.fl{position:absolute;left:100%;white-space:nowrap;font-weight:700;font-size:18px;color:#fff;text-shadow:-1px -1px 0 #555,1px -1px 0 #555,-1px 1px 0 #555,1px 1px 0 #555;animation:fly 7s linear forwards;pointer-events:none}
-.fl.ok{font-size:26px;color:#ffe14d}
+.fl{position:absolute;left:100%;white-space:nowrap;font-weight:700;font-size:18px;color:#000;text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff,0 0 4px #fff;animation:fly 7s linear forwards;pointer-events:none}
+.fl.ok{font-size:26px;color:#ff2d6f}
 @keyframes fly{to{left:-70%}}
 #tools{margin:8px 0;padding:8px}
 .pal{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
@@ -59,7 +60,7 @@ button:active{transform:translateY(2px);box-shadow:0 1px 0 #d96b82}button:disabl
 @keyframes fall{to{top:110%;transform:rotate(540deg)}}
 [hidden]{display:none!important}
 </style></head><body>
-<div id="app"><h1>🌲 お絵かきの森 🎨</h1>
+<div id="app"><h1>🌳 お絵描きの林 🎨</h1>
 <div id="lobby" class="card">
 <div class="sub">1人がお題の絵を描いて、みんなで当てよう！</div>
 <label>なまえ<input id="nm" maxlength="10" placeholder="ニックネーム"></label>
@@ -67,20 +68,20 @@ button:active{transform:translateY(2px);box-shadow:0 1px 0 #d96b82}button:disabl
 <button id="go" style="width:100%">🌳 森にはいる</button><div id="err" class="sub" style="margin-top:8px"></div></div>
 <div id="game" hidden>
 <div class="row" style="justify-content:flex-end"><label class="tb" style="border-radius:14px;padding:6px 9px;font-size:13px;font-weight:700">📁 BGMを選ぶ<input type="file" id="bf" accept="audio/*" hidden></label><button id="bgm" class="tb">🎵 BGM:OFF</button></div>
-<div class="card" id="wait"><div id="wtxt"></div><div class="sub" id="share"></div>
+<div class="card" id="wait"><div id="wtxt"></div><div id="rank" style="font-size:18px;font-weight:700;line-height:1.8"></div><div class="sub" id="share"></div>
 <div class="sub" style="margin-top:8px">お題を追加（、で区切って複数OK）</div>
 <div class="row"><input id="aw" placeholder="例：ぞう、ロケット" style="margin:0"><button id="ab" style="flex:0 0 auto">追加</button></div>
 <div class="sub" id="pc"></div>
 <label id="ol" class="sub" hidden><input type="checkbox" id="oc" style="width:auto;margin:6px 4px 0 0">追加したお題だけで遊ぶ</label>
 <button id="start" style="width:100%;margin-top:8px" hidden>ゲームスタート</button></div>
-<div id="play" hidden>
+<div id="play">
 <div id="hd"><div class="bx">のこり<b id="rn">-</b>枚</div><span id="hint"></span><div class="bx">のこり<b id="tm">--</b>秒</div></div>
 <div id="main"><div id="left"><div id="stage"><div id="ans" hidden></div><canvas id="cv" width="800" height="600"></canvas></div>
 <div id="tools" class="card" hidden>
 <div class="pal" id="pal"></div>
 <div class="tl" id="tl"></div>
 <div class="sl">太さ<input type="range" id="rw" min="2" max="40" value="6">濃さ<input type="range" id="ra" min="10" max="100" value="100"></div></div>
-</div><div id="right"><div class="row" id="gbox" hidden><input id="gs" placeholder="答えを入力" style="margin:0"><button id="gb" style="flex:0 0 auto">答える</button></div>
+</div><div id="right"><div class="row" id="gbox" hidden><input id="gs" placeholder="答えを入力" style="margin:0"><input type="color" id="fc" value="#000000" title="文字の色" style="flex:0 0 44px;height:42px;padding:0;margin:0"><button id="gb" style="flex:0 0 auto">答える</button></div>
 <div class="card" id="chat"></div></div></div></div>
 <div id="pls"></div></div></div>
 <div id="bo"></div><div id="fx"><b>🎉大当たり！🎉<br><span id="fxn"></span></b></div>
@@ -121,7 +122,7 @@ function blackout(n){if(boBusy){jackpot(n);return}boBusy=true;const b=$("#bo");b
   T(()=>{b.className="on o2";b.innerHTML='<div class="st"></div>'},2150);
   T(()=>{b.className="";b.textContent="";boBusy=false;jackpot(n)},2650)}
 // 演出
-function flow(t,ok){const e=document.createElement("div");e.className="fl"+(ok?" ok":"");e.textContent=t;e.style.top=(4+Math.random()*80)+"%";$("#stage").appendChild(e);setTimeout(()=>e.remove(),7200)}
+function flow(t,ok,c){const e=document.createElement("div");e.className="fl"+(ok?" ok":"");if(!ok&&c)e.style.color=c;e.textContent=t;e.style.top=(4+Math.random()*80)+"%";$("#stage").appendChild(e);setTimeout(()=>e.remove(),7200)}
 function jackpot(n){const f=$("#fx");$("#fxn").textContent=n;f.classList.add("on");fanfare();
   for(let i=0;i<40;i++){const c=document.createElement("span");c.className="cf";c.textContent=["🎊","⭐","🌸","🍀","💎","🎉"][i%6];c.style.left=Math.random()*100+"%";c.style.animationDelay=Math.random()*.8+"s";f.appendChild(c);setTimeout(()=>c.remove(),3500)}
   setTimeout(()=>f.classList.remove("on"),2600)}
@@ -169,10 +170,11 @@ function wire(){
   const fh=m=>m.peer===hostPeer;
   room.on("state",m=>{if(!fh(m))return;S=m.data;S.t0=Date.now();if(S.ph!=="draw")myWord=null;render()});
   room.on("word",m=>{if(fh(m)&&m.data&&m.data.to===me){myWord=m.data.w;render()}});
-  room.on("clear",m=>{if(fh(m)||m.peer===(S&&S.dr))clearCv()});
+  room.on("clear",m=>{const u=m.data&&m.data.u;if(u&&m.sameTab)return;if(!(fh(m)||free()||m.peer===(S&&S.dr)))return;if(u)pushSnap();clearCv()});
+  room.on("undo",m=>{if(m.sameTab)return;if(!free()&&(!S||m.peer!==S.dr))return;if(stk.length)cx.putImageData(stk.pop(),0,0)});
   room.on("chat",m=>{if(fh(m))addChat(m.data)});
-  room.on("stroke",m=>{if(m.sameTab||!S||m.peer!==S.dr)return;drawPts(m.data)});
-  room.on("fill",m=>{if(m.sameTab||!S||m.peer!==S.dr)return;fillAt(m.data.x,m.data.y,m.data.c)});
+  room.on("stroke",m=>{if(m.sameTab)return;if(!free()&&(!S||m.peer!==S.dr))return;drawPts(m.data)});
+  room.on("fill",m=>{if(m.sameTab)return;if(!free()&&(!S||m.peer!==S.dr))return;fillAt(m.data.x,m.data.y,m.data.c)});
   room.on("guess",m=>{if(isHost)onGuess(m)});
   room.on("addw",m=>{if(isHost)addWords(m.data&&m.data.t)});
   room.on("only",m=>{if(fh(m)){}});
@@ -183,37 +185,38 @@ const nameOf=p=>{const x=room.peers().find(q=>q.peer===p);return x?x.presence.na
 function addWords(t){String(t||"").split(/[,、\n]/).map(s=>s.trim().slice(0,12)).filter(Boolean).forEach(w=>{if(H.pool.length<100&&!H.pool.includes(w))H.pool.push(w)});bc()}
 function bc(){if(!isHost)return;
   room.peers().forEach(p=>{if(!H.sc[p.peer])H.sc[p.peer]={n:p.presence.name||"?",s:0};else H.sc[p.peer].n=p.presence.name||H.sc[p.peer].n});
-  room.emit("state",{ph:H.ph,dr:H.dr||null,len:H.len||0,fc:H.fc||"",rem:Math.max(0,H.end-Date.now()),sc:H.sc,cor:H.cor,rd:H.idx+1,tot:H.order.length,w:H.ph==="draw"?null:(H.word||null),on:room.peers().map(p=>p.peer),pc:H.pool.length,oc:H.only})}
+  room.emit("state",{ph:H.ph,dr:H.dr||null,len:H.len||0,fc:H.fc||"",rem:Math.max(0,H.end-Date.now()),sc:H.sc,cor:H.cor,rd:H.idx+1,tot:7,w:H.ph==="draw"?null:(H.word||null),on:room.peers().map(p=>p.peer),pc:H.pool.length,oc:H.only})}
 function beat(){if(H.ph==="draw"&&!room.peers().some(p=>p.peer===H.dr))endTurn();bc()}
 function startGame(){H.order=room.peers().map(p=>p.peer).sort();H.idx=-1;Object.values(H.sc).forEach(x=>x.s=0);nextTurn()}
 function nextTurn(){clearTimeout(H.tm);
-  do{H.idx++}while(H.idx<H.order.length&&!room.peers().some(p=>p.peer===H.order[H.idx]));
-  if(H.idx>=H.order.length){H.ph="end";H.dr=null;bc();return}
+  const here=i=>room.peers().some(p=>p.peer===H.order[i%H.order.length]);
+  H.idx++;let k=0;while(H.idx<7&&k<H.order.length&&!here(H.idx)){H.idx++;k++}
+  if(H.idx>=7||!here(H.idx)){H.ph="end";H.dr=null;bc();return}
   const pl=H.only&&H.pool.length?H.pool.map(w=>[w]):H.pool.map(w=>[w]).concat(WORDS);
   const v=pl[Math.floor(Math.random()*pl.length)];
-  H.dr=H.order[H.idx];H.v=v.map(N);H.word=v[0];H.len=N(v[0]).length;H.fc=v[0][0];H.cor=[];H.ph="draw";H.end=Date.now()+TIME;
+  H.dr=H.order[H.idx%H.order.length];H.v=v.map(N);H.word=v[0];H.len=N(v[0]).length;H.fc=v[0][0];H.cor=[];H.ph="draw";H.end=Date.now()+TIME;
   room.emit("clear");room.emit("word",{to:H.dr,w:v[0]});bc();H.tm=setTimeout(endTurn,TIME)}
-function endTurn(){if(H.ph!=="draw")return;clearTimeout(H.tm);H.ph="reveal";H.end=Date.now()+5000;bc();H.tm=setTimeout(nextTurn,5000)}
+function endTurn(){if(H.ph!=="draw")return;clearTimeout(H.tm);H.ph="reveal";H.end=Date.now()+6000;bc();H.tm=setTimeout(nextTurn,6000)}
 function onGuess(m){if(H.ph!=="draw"||m.peer===H.dr||H.cor.includes(m.peer))return;
   const t=String((m.data&&m.data.t)||"").slice(0,30);if(!t)return;const n=nameOf(m.peer);
   if(H.v.includes(N(t))){H.cor.push(m.peer);const b=Math.ceil(Math.max(0,H.end-Date.now())/3000);
     (H.sc[m.peer]||(H.sc[m.peer]={n,s:0})).s+=50+b;if(H.sc[H.dr])H.sc[H.dr].s+=30;
     room.emit("chat",{n,ok:1});
-    if(H.cor.length>=room.peers().filter(p=>p.peer!==H.dr).length)endTurn();else bc()}
-  else room.emit("chat",{n,t})}
+    endTurn()}
+  else room.emit("chat",{n,t,c:/^#[0-9a-f]{6}$/i.test((m.data||{}).c)?m.data.c:"#000000"})}
 
 // 表示
 function addChat(d){const el=$("#chat"),r=document.createElement("div");
   if(d.ok){r.className="ok";r.textContent="🎉 "+d.n+" が正解！";flow(d.n+" 正解！！",1);blackout(d.n)}
-  else if(d.sys){r.className="sub";r.textContent=d.sys}else{r.textContent=d.n+"： "+d.t;flow(d.t)}
+  else if(d.sys){r.className="sub";r.textContent=d.sys}else{r.textContent=d.n+"： "+d.t;flow(d.t,0,d.c)}
   el.appendChild(r);el.scrollTop=el.scrollHeight}
 let lastRd="";
 function hintText(){const left=Math.ceil((S.t0+S.rem-Date.now())/1000);
   if(left>60)return "？？？";const a=[...("○".repeat(S.len))];if(left<=20&&a.length)a[0]=S.fc;return a.join("")+"（"+S.len+"もじ）"}
 function render(){if(!room)return;const ps=room.peers();
-  const pl=S&&S.ph!=="lobby"&&S.ph!=="end";$("#play").hidden=!pl;$("#wait").hidden=pl;
-  if(!pl){const end=S&&S.ph==="end";
-    $("#wtxt").textContent=(end?"🏆 おしまい！ スコアを見てね":"ともだちを待っています… "+ps.length+" 人")+(hostPeer?"":"（ホスト不在）");
+  const pl=S&&S.ph!=="lobby"&&S.ph!=="end";$("#wait").hidden=pl;$("#hd").hidden=!pl;$("#right").hidden=!pl;$("#tools").hidden=!(free()||(pl&&S.dr===me&&S.ph==="draw"));
+  if(!pl){const end=S&&S.ph==="end";const rk=$("#rank");rk.textContent="";if(end)Object.values(S.sc).sort((a,b)=>b.s-a.s).forEach((x,i)=>{const d=document.createElement("div");d.textContent=(["🥇","🥈","🥉"][i]||(i+1)+"位")+" "+x.n+"　"+x.s+"点";rk.appendChild(d)});
+    $("#wtxt").textContent=(end?"🏆 おしまい！ スコアを見てね":"ともだちを待っています… "+ps.length+" 人（待っている間は、下でみんなで自由に描けるよ）")+(hostPeer?"":"（ホスト不在）");
     $("#share").textContent="ルームコード： "+code;
     $("#pc").textContent=S&&S.pc?"追加されたお題： "+S.pc+" こ":"";
     $("#ol").hidden=!isHost;
@@ -229,13 +232,13 @@ function render(){if(!room)return;const ps=room.peers();
     const nm=document.createElement("div");nm.className="nm";nm.textContent=(S.ph==="end"&&x.s===mx&&mx>0?"👑":"")+x.n+(S.on&&!S.on.includes(p)?"（退出）":"");
     const pt=document.createElement("div");pt.className="pt";pt.textContent=x.s+"点";r.append(av,nm,pt);sc.appendChild(r)});
   
-  if(S&&pl&&S.ph==="draw"&&lastRd!==S.rd+"d"){lastRd=S.rd+"d";addChat({sys:"第"+S.rd+"ラウンド： "+(S.sc[S.dr]?S.sc[S.dr].n:"?")+" さんが描くよ！"});clearCv()}}
+  if(S&&pl&&S.ph==="draw"&&lastRd!==S.rd+"d"){lastRd=S.rd+"d";stk=[];addChat({sys:"第"+S.rd+"ラウンド： "+(S.sc[S.dr]?S.sc[S.dr].n:"?")+" さんが描くよ！"});clearCv()}}
 function tick(){if(!S||S.ph==="lobby"||S.ph==="end"){$("#tm").textContent="--";return}
   $("#tm").textContent=Math.max(0,Math.ceil((S.t0+S.rem-Date.now())/1000));
   if(S.ph==="draw"&&S.dr!==me&&!S.cor.includes(me))$("#hint").textContent=hintText()}
 $("#start").onclick=()=>{if(isHost){H.only=$("#oc").checked;startGame()}};
 $("#ab").onclick=()=>{const t=$("#aw").value;if(t.trim()){room.emit("addw",{t});$("#aw").value="";addChat({sys:"お題を追加したよ"})}};
-function sendGuess(){const t=$("#gs").value.trim();if(!t)return;$("#gs").value="";room.emit("guess",{t})}
+function sendGuess(){const t=$("#gs").value.trim();if(!t)return;$("#gs").value="";room.emit("guess",{t,c:$("#fc").value})}
 $("#gb").onclick=sendGuess;$("#gs").addEventListener("keydown",e=>{if(e.key==="Enter")sendGuess()});
 
 // お絵かき
@@ -246,19 +249,20 @@ const TL=[["p","✏️ペン"],["m","🖍マーカー"],["c","📏えんぴつ"]
   COL.forEach(c=>{const b=document.createElement("button");b.className="sw";b.style.background=c;b.onclick=()=>{col=c;if(tool==="e")tool="p";sync()};P.appendChild(b)});
   const ci=document.createElement("input");ci.type="color";ci.style.cssText="width:34px;height:30px;padding:0;margin:0;border:0";ci.oninput=()=>{col=ci.value;if(tool==="e")tool="p";sync()};P.appendChild(ci);
   TL.forEach(([k,l])=>{const b=document.createElement("button");b.className="tb";b.dataset.k=k;b.textContent=l;b.onclick=()=>{tool=k;sync()};T.appendChild(b)});
-  const k=document.createElement("button");k.className="tb";k.textContent="🗑全消し";k.onclick=()=>{clearCv();room.emit("clear")};T.appendChild(k);
+  const k=document.createElement("button");k.className="tb";k.textContent="🗑全消し";k.onclick=()=>{pushSnap();clearCv();room.emit("clear",{u:1})};T.appendChild(k);
+  const u=document.createElement("button");u.className="tb";u.textContent="↩️ 一手戻る";u.onclick=undo;T.insertBefore(u,T.firstChild);
   window.sync=()=>{P.querySelectorAll(".sw").forEach((b,i)=>b.classList.toggle("on",tool!=="e"&&COL[i]===col));T.querySelectorAll("[data-k]").forEach(b=>b.classList.toggle("on",b.dataset.k===tool))};sync()})();
 const LP={};
 function drawPts(d){
-  if(d.a<1){let st=LP[d.s];if(!st)st=LP[d.s]={snap:cx.getImageData(0,0,800,600),p:[]};
+  if(d.a<1){let st=LP[d.s];if(!st){st=LP[d.s]={snap:cx.getImageData(0,0,800,600),p:[]};stk.push(st.snap);if(stk.length>30)stk.shift()}
     st.p.push(...d.p);cx.putImageData(st.snap,0,0);cx.globalAlpha=d.a;cx.strokeStyle=d.c;cx.fillStyle=d.c;cx.lineWidth=d.w;
     const p=st.p;if(p.length<4){cx.beginPath();cx.arc(p[0],p[1],d.w/2,0,7);cx.fill()}else{cx.beginPath();cx.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)cx.lineTo(p[i],p[i+1]);cx.stroke()}
     cx.globalAlpha=1;if(d.e)delete LP[d.s];return}
-  cx.globalAlpha=d.a;cx.strokeStyle=d.c;cx.fillStyle=d.c;cx.lineWidth=d.w;let l=LP[d.s];
+  if(LP[d.s]===undefined)pushSnap();cx.globalAlpha=d.a;cx.strokeStyle=d.c;cx.fillStyle=d.c;cx.lineWidth=d.w;let l=LP[d.s];
   for(let i=0;i<d.p.length;i+=2){const x=d.p[i],y=d.p[i+1];
     if(l){cx.beginPath();cx.moveTo(l[0],l[1]);cx.lineTo(x,y);cx.stroke()}else{cx.beginPath();cx.arc(x,y,d.w/2,0,7);cx.fill()}l=[x,y]}
   LP[d.s]=d.e?null:l;cx.globalAlpha=1}
-function fillAt(x,y,hex){const im=cx.getImageData(0,0,800,600),d=im.data,i0=(y*800+x)*4,t=[d[i0],d[i0+1],d[i0+2]];
+function fillAt(x,y,hex){pushSnap();const im=cx.getImageData(0,0,800,600),d=im.data,i0=(y*800+x)*4,t=[d[i0],d[i0+1],d[i0+2]];
   const c=parseInt(hex.slice(1),16),r=c>>16,g=c>>8&255,b=c&255;if(t[0]===r&&t[1]===g&&t[2]===b)return;
   const v=new Uint8Array(480000),st=[x,y];
   while(st.length){const yy=st.pop(),xx=st.pop();if(xx<0||yy<0||xx>=800||yy>=600)continue;const p=yy*800+xx;if(v[p])continue;const i=p*4;
@@ -266,22 +270,27 @@ function fillAt(x,y,hex){const im=cx.getImageData(0,0,800,600),d=im.data,i0=(y*8
     v[p]=1;d[i]=r;d[i+1]=g;d[i+2]=b;d[i+3]=255;st.push(xx+1,yy,xx-1,yy,xx,yy+1,xx,yy-1)}
   cx.putImageData(im,0,0)}
 let cur=null,buf=[],ft=null,sid=0,snap=null,p0=null;
-const can=()=>S&&S.ph==="draw"&&S.dr===me;
+const free=()=>!S||S.ph==="lobby"||S.ph==="end";
+const can=()=>free()||(S&&S.ph==="draw"&&S.dr===me);
+let stk=[];function pushSnap(){stk.push(cx.getImageData(0,0,800,600));if(stk.length>30)stk.shift()}
+function undo(){if(!can()||!stk.length)return;cx.putImageData(stk.pop(),0,0);room.emit("undo")}
+addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||"")){e.preventDefault();undo()}});
+document.addEventListener("pointerdown",e=>{if(e.target.closest&&e.target.closest("button,label.tb")){tone(700,0,.06,.07,"square");if(navigator.vibrate)navigator.vibrate(12)}});
 function pt(e){const r=cv.getBoundingClientRect();return[Math.max(0,Math.min(799,Math.round((e.clientX-r.left)/r.width*800))),Math.max(0,Math.min(599,Math.round((e.clientY-r.top)/r.height*600)))]}
 function flush(end){if(!cur)return;
-  if(cur.k!=="l"&&(buf.length||end)){const d={s:cur.s,c:cur.c,w:cur.w,a:cur.a,p:buf,e:end?1:0};buf=[];room.emit("stroke",d)}
+  if(cur.k!=="l"&&(buf.length||end)){const pw=cur.pw&&cur.pw.length?cur.pw.reduce((a,b)=>a+b,0)/cur.pw.length:1;cur.pw=[];const d={s:cur.s,c:cur.c,w:cur.w*pw,a:cur.a,p:buf,e:end?1:0};buf=[];room.emit("stroke",d)}
   if(end){clearInterval(ft);cur=null}}
 function style(){const w=+$("#rw").value,a=+$("#ra").value/100;
   if(tool==="m")return{c:col,w:w*2,a:a*.4};if(tool==="c")return{c:col,w:Math.min(w,3),a:a};
   if(tool==="e")return{c:"#ffffff",w:w*3,a:1};return{c:col,w:w,a:a}}
 cv.addEventListener("pointerdown",e=>{if(!can())return;const[x,y]=pt(e);
   if(tool==="f"){fillAt(x,y,col);room.emit("fill",{x,y,c:col});return}
-  cv.setPointerCapture(e.pointerId);const s=style();cur={s:me+"-"+(++sid),k:tool,...s};
-  if(tool==="l"){snap=cx.getImageData(0,0,800,600);p0=[x,y];return}
+  cv.setPointerCapture(e.pointerId);const s=style();cur={s:me+"-"+(++sid),k:tool,pen:e.pointerType==="pen",pw:[],...s};
+  if(tool==="l"){snap=cx.getImageData(0,0,800,600);p0=[x,y];stk.push(snap);if(stk.length>30)stk.shift();return}
   drawPts({s:cur.s,c:cur.c,w:cur.w,a:cur.a,p:[x,y],e:0});buf.push(x,y);ft=setInterval(()=>flush(false),90)});
 cv.addEventListener("pointermove",e=>{if(!cur)return;const[x,y]=pt(e);
   if(cur.k==="l"){cx.putImageData(snap,0,0);cx.globalAlpha=cur.a;cx.strokeStyle=cur.c;cx.lineWidth=cur.w;cx.beginPath();cx.moveTo(p0[0],p0[1]);cx.lineTo(x,y);cx.stroke();cx.globalAlpha=1;cur.q=[x,y];return}
-  drawPts({s:cur.s,c:cur.c,w:cur.w,a:cur.a,p:[x,y],e:0});buf.push(x,y);if(buf.length>300)flush(false)});
+  const pf=cur.pen&&cur.a>=1?.25+1.5*e.pressure:1;cur.pw.push(pf);drawPts({s:cur.s,c:cur.c,w:cur.w*pf,a:cur.a,p:[x,y],e:0});buf.push(x,y);if(buf.length>300)flush(false)});
 ["pointerup","pointercancel"].forEach(t=>cv.addEventListener(t,()=>{if(!cur)return;
   if(cur.k==="l"){if(cur.q){const s=cur.s;room.emit("stroke",{s,c:cur.c,w:cur.w,a:cur.a,p:[p0[0],p0[1],cur.q[0],cur.q[1]],e:1})}cur=null;return}
   drawPts({s:cur.s,c:cur.c,w:cur.w,a:cur.a,p:[],e:1});flush(true)}));
