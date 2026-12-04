@@ -121,6 +121,9 @@ const $=s=>document.querySelector(s);
 const N=s=>s.normalize("NFKC").trim().toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
 let ready=false,R,room,me,isHost=false,H=null,S=null,myWord=null,name,code,hostPeer=null;
 const GW=1200,GH=800,LC=[$("#cv"),$("#cv1"),$("#cv2")],LX=LC.map(c=>c.getContext("2d")),TC=document.createElement("canvas");TC.width=GW;TC.height=GH;
+let seRev=0,seWinOn=false;
+function se(n){const T={join:[[660,0,.1,.12],[880,.09,.14,.12]],start:[[523,0,.14,.15],[659,.12,.14,.15],[784,.24,.14,.15],[1047,.36,.3,.18]],turn:[[784,0,.1,.12],[988,.1,.18,.12]],reveal:[[880,0,.12,.14],[660,.12,.12,.14],[523,.24,.25,.14]],like:[[1175,0,.08,.14],[1568,.07,.14,.14]],win:[[523,0,.15,.16],[659,.15,.15,.16],[784,.3,.15,.16],[1047,.45,.15,.16],[1319,.6,.4,.18]],pop:[[1400,0,.07,.07]]}[n];if(T)T.forEach(([f,t,d,v])=>tone(f,t,d,v,"triangle"))}
+function seCheck(){if(!S)return;if(S.ph==="reveal"&&seRev!==S.rd){seRev=S.rd;se("reveal")}if(S.ph==="win"){if(!seWinOn){seWinOn=true;se("win")}}else seWinOn=false}
 const RX=["👍🏻","👏","🔞","🙇","🤫","😍","🤔","🤏","🥹","🤬","💩","🤑"];let rxT=0;
 (function(){const r=$("#rx");RX.forEach(e=>{const b=document.createElement("button");b.className="rxb";b.textContent=e;b.onclick=()=>{const n=Date.now();if(n-rxT<400)return;rxT=n;room.emit("react",{e})};r.appendChild(b)})})();
 let gal={},galK="",galKey=0,finK="",svK=-1,lastTick=0,lastBig=0,agOn=false,agRaf=0,prevP=new Map(),myAv=Math.floor(Math.random()*16)+1;
@@ -211,7 +214,7 @@ function becomeHost(){isHost=true;hostPeer=me;room.presence({host:true});H={ph:"
 function wire(){
   room.onPeers(c=>{const ps=c.peers;
     const nowIds=new Set(ps.map(p=>p.peer));prevP.forEach((n,id)=>{if(!nowIds.has(id))addChat({sys:n+"さんが退出しました。"})});
-    if(c.joined.length)setTimeout(()=>c.joined.forEach(p=>addChat({sys:nameOf(p.peer)+"さんが入室しました。"})),500);
+    if(c.joined.length)setTimeout(()=>{se("join");c.joined.forEach(p=>addChat({sys:nameOf(p.peer)+"さんが入室しました。"}))},500);
     prevP=new Map(ps.map(p=>[p.peer,p.presence.name||"?"]));me=(ps.find(p=>p.sameTab)||{}).peer||me;
     const hp=ps.find(p=>p.presence.host);hostPeer=hp?hp.peer:null;
     if(isHost&&c.joined.length)bc();
@@ -223,9 +226,9 @@ function wire(){
   room.on("undo",m=>{if(m.sameTab)return;if(!free()&&(!S||!isDr(m.peer)))return;popSnap()});
   room.on("chat",m=>{if(fh(m))addChat(m.data)});
   room.on("stroke",m=>{if(m.sameTab)return;if(!free()&&(!S||!isDr(m.peer)))return;drawPts(m.data)});
-  room.on("fill",m=>{if(m.sameTab)return;if(!free()&&(!S||!isDr(m.peer)))return;fillAt(m.data.x,m.data.y,m.data.c,m.data.l)});
+  room.on("fill",m=>{if(m.sameTab)return;if(!free()&&(!S||!isDr(m.peer)))return;fillAt(m.data.x,m.data.y,m.data.c,m.data.l,m.data.a)});
   room.on("guess",m=>{if(isHost)onGuess(m)});
-  room.on("react",m=>{const e=m.data&&m.data.e;if(!RX.includes(e))return;const d=document.createElement("div");d.className="rxe";d.textContent=e;d.style.left=(5+Math.random()*85)+"%";$("#stage").appendChild(d);setTimeout(()=>d.remove(),2300)});
+  room.on("react",m=>{const e=m.data&&m.data.e;if(!RX.includes(e))return;const d=document.createElement("div");d.className="rxe";d.textContent=e;d.style.left=(5+Math.random()*85)+"%";$("#stage").appendChild(d);se("pop");setTimeout(()=>d.remove(),2300)});
   room.on("extra",m=>{if(fh(m))playExtra()});
   room.on("msg",m=>{const t=String((m.data&&m.data.t)||"").slice(0,40);if(!t)return;addChat({n:nameOf(m.peer),t,c:/^#[0-9a-f]{6}$/i.test((m.data||{}).c)?m.data.c:"#000000",z:Math.max(12,Math.min(48,+(m.data||{}).z||18))})});
   room.on("vote",m=>{if(!isHost||H.ph!=="end"||H.rv)return;const k=m.data&&+m.data.k;if(!(k>=0&&k<7)||(H.dw[k]||[]).includes(m.peer))return;H.vt[m.peer]=k;const ps=room.peers().map(p=>p.peer);if(ps.every(p=>p in H.vt))finishVote();else bc()});
@@ -293,7 +296,7 @@ function buildFin(){const f=$("#fin"),ph=S&&S.ph;
   const ks=Object.keys(gal).map(Number).sort((a,b)=>a-b),h=mk("ft");f.appendChild(h);
   if(ph==="end"){h.textContent="🎊 ゲーム終了！ 好きな絵に「いいね！」してね";
     const grid=mk("fg");ks.forEach(k=>{const e=gal[k],box=mk("fi"+(vt[me]===k?" lk":"")+((e.drs||[e.dr]).includes(me)?" own":""));const im=document.createElement("img");im.src=e.img;box.append(im,mk("fc",e.n));
-      if(vt[me]===k)box.appendChild(mk("fh","❤️"));const sv=document.createElement("button");sv.textContent="💾";sv.style.cssText="position:absolute;left:2px;top:2px;padding:0 6px;font-size:14px";sv.onclick=ev=>{ev.stopPropagation();dl(e.img,"oekaki-"+(k+1)+".jpg")};box.appendChild(sv);if(!(e.drs||[e.dr]).includes(me))box.onclick=()=>room.emit("vote",{k});grid.appendChild(box)});f.appendChild(grid);
+      if(vt[me]===k)box.appendChild(mk("fh","❤️"));const sv=document.createElement("button");sv.textContent="💾";sv.style.cssText="position:absolute;left:2px;top:2px;padding:0 6px;font-size:14px";sv.onclick=ev=>{ev.stopPropagation();dl(e.img,"oekaki-"+(k+1)+".jpg")};box.appendChild(sv);if(!(e.drs||[e.dr]).includes(me))box.onclick=()=>{se("like");room.emit("vote",{k})};grid.appendChild(box)});f.appendChild(grid);
     const sm=mk("fs");sm.innerHTML=(me in vt?"✅ いいね済み！ みんなを待っているよ（":"絵をタップして「いいね！」（自分の絵はえらべないよ）（")+Object.keys(vt).length+"/"+(S.on||[]).length+"人）　あと<b id=\"fin-t\">-</b>秒";f.appendChild(sm);
     if(isHost){const b=btn("いいねを締め切る");b.onclick=()=>finishVote();f.appendChild(b)}
   }else{h.textContent=mx?"🏆 いいね！がいちばん多かった絵":"いいね！はありませんでした";
@@ -340,7 +343,7 @@ function buildAg(){const f=$("#ag");
     agRaf=requestAnimationFrame(loop)};loop()}
 function render(){if(!room)return;
   if(S&&S.ph==="reveal"&&galKey!==S.rd){galKey=S.rd;gal[S.rd-1]={img:snapImg(),w:S.w,dr:S.dr,drs:S.drs||[S.dr],n:(S.drs||[S.dr]).map(p=>(S.sc[p]||{}).n||"?").join("＆")}}
-  buildFin();buildAg();rareSnd();const ps=room.peers();const an=$("#ans");an.hidden=!(S&&S.ph==="reveal");an.textContent="正解："+((S&&S.w)||"");
+  buildFin();buildAg();rareSnd();seCheck();const ps=room.peers();const an=$("#ans");an.hidden=!(S&&S.ph==="reveal");an.textContent="正解："+((S&&S.w)||"");
   const pl=S&&S.ph!=="lobby"&&S.ph!=="end"&&S.ph!=="win"&&S.ph!=="allgood";$("#wait").hidden=pl;$("#hd").hidden=!pl;$("#right").hidden=false;$("#gs").placeholder=free()?"メッセージを入力":"答えを入力";$("#gb").textContent=free()?"送信":"答える";$("#tools").hidden=!(free()||(pl&&isDr(me)&&S.ph==="draw"));const dt=!free()&&!$("#tools").hidden;$("#tools").classList.toggle("stk",dt);$("#pls").hidden=dt;
   if(!pl){$("#gbox").hidden=false;$("#rx").hidden=true;$("#tl2").hidden=!isHost;$("#ttx").textContent=isHost?"":"制限時間： "+(((S&&S.tt)||180000)/1000)+"秒";const end=S&&S.ph==="end";buildSv();
     $("#wtxt").textContent=(end?"🏆 おしまい！ スコアを見てね":"ともだちを待っています… "+ps.length+" 人（待っている間は、下でみんなで自由に描けるよ）")+(hostPeer?"":"（ホスト不在）");
@@ -358,7 +361,7 @@ function render(){if(!room)return;
     const nm=document.createElement("div");nm.className="nm";nm.textContent=(S.ph==="end"&&x.s===mx&&mx>0?"👑":"")+x.n+(S.on&&!S.on.includes(p)?"（退出）":(S.of&&S.of.includes(p)?"（離席中）":""));
     const pt=document.createElement("div");pt.className="pt";pt.textContent=x.s+"点";r.append(av,nm,pt);sc.appendChild(r)});
   
-  if(S&&pl&&S.ph==="draw"&&lastRd!==S.rd+"d"){lastRd=S.rd+"d";stk=[];if(S.rd===1){gal={};galKey=0}setZoom(1);addChat({sys:"第"+S.rd+"ラウンド： "+(S.drs&&S.drs.length>1?"🤝協力プレイ！ "+S.drs.map(p=>(S.sc[p]||{}).n||"?").join("＆")+" が1枚の絵を描くよ！":(S.sc[S.dr]?S.sc[S.dr].n:"?")+" さんが描くよ！")+(S.rare?" ✨レアお題！":"")});clearCv()}}
+  if(S&&pl&&S.ph==="draw"&&lastRd!==S.rd+"d"){lastRd=S.rd+"d";stk=[];if(S.rd===1){gal={};galKey=0}setZoom(1);se(S.rd===1?"start":"turn");addChat({sys:"第"+S.rd+"ラウンド： "+(S.drs&&S.drs.length>1?"🤝協力プレイ！ "+S.drs.map(p=>(S.sc[p]||{}).n||"?").join("＆")+" が1枚の絵を描くよ！":(S.sc[S.dr]?S.sc[S.dr].n:"?")+" さんが描くよ！")+(S.rare?" ✨レアお題！":"")});clearCv()}}
 function tick(){if(!S||S.ph==="lobby"){$("#tm").textContent="--";return}
   $("#tm").textContent=Math.max(0,Math.ceil((S.t0+S.rem-Date.now())/1000));
   if(S.ph==="draw"&&!isDr(me)&&!S.cor.includes(me))$("#hint").textContent=hintText();const lf=Math.ceil((S.t0+S.rem-Date.now())/1000);if(S.ph==="draw"&&lf<=20&&lf>0&&lf!==lastTick){lastTick=lf;tone(lf<=5?1320:880,0,.12,lf<=5?.5:.3,"square")}if(S.ph==="draw"&&lf<=5&&lf>0&&lf!==lastBig){lastBig=lf;const c=$("#cdn");c.textContent=lf;c.classList.remove("on");void c.offsetWidth;c.classList.add("on")}const ft=$("#fin-t");if(ft)ft.textContent=Math.max(0,lf)}
@@ -371,7 +374,7 @@ $("#gb").onclick=sendGuess;$("#gs").addEventListener("keydown",e=>{if(e.key==="E
 // お絵かき
 const COL="#222222,#8d6e63,#e53935,#ff7043,#fb8c00,#fdd835,#c6e03b,#43a047,#00897b,#29b6f6,#1e88e5,#3949ab,#8e24aa,#ec407a,#ffcdd2,#ffffff".split(",");
 let col=COL[0],tool="p",layer=0,pressOn=true,pressSeen=false;
-const TL=[["h","✋移動"],["p","✏️ペン"],["m","🖍マーカー"],["c","📏えんぴつ"],["l","➖直線"],["f","🪣塗りつぶし"],["e","🧽消しゴム"]];
+const TL=[["h","✋移動"],["p","✏️ペン"],["m","🖍マーカー"],["l","➖直線"],["f","🪣塗りつぶし"],["e","🧽消しゴム"]];
 (function(){const P=$("#pal"),T=$("#tl");
   COL.forEach(c=>{const b=document.createElement("button");b.className="sw";b.style.background=c;b.onclick=()=>{col=c;if(tool==="e")tool="p";sync()};P.appendChild(b)});
   const ci=document.createElement("input");ci.type="color";ci.style.cssText="width:34px;height:30px;padding:0;margin:0;border:0";ci.oninput=()=>{col=ci.value;if(tool==="e")tool="p";sync()};P.appendChild(ci);
@@ -409,7 +412,7 @@ function drawPts(d){const l=d.y||0,x=LX[l];x.save();x.lineCap="round";x.lineJoin
     if(d.k==="c"){const pa=d.pa||1;x.globalAlpha=pa*.85;x.lineWidth=Math.max(1.5,wi*.7);if(q){x.beginPath();x.moveTo(q[0],q[1]);x.lineTo(px,py);x.stroke()}else{x.beginPath();x.arc(px,py,Math.max(.8,wi*.35),0,7);x.fill()}}
     else if(q){x.beginPath();x.moveTo(q[0],q[1]);x.lineTo(px,py);x.stroke()}else{x.beginPath();x.arc(px,py,wi/2,0,7);x.fill()}q=[px,py]}
   LP[d.s]=d.e?null:q;x.restore()}
-function fillAt(x,y,hex,l){l=l||0;pushSnap(l);
+function fillAt(x,y,hex,l,al){l=l||0;al=al==null?1:Math.max(.05,Math.min(1,+al||1));pushSnap(l);
   const tc=TC.getContext("2d");tc.clearRect(0,0,GW,GH);LC.forEach(c=>tc.drawImage(c,0,0));
   const d=tc.getImageData(0,0,GW,GH).data,i0=(y*GW+x)*4,t=[d[i0],d[i0+1],d[i0+2]];
   const c=parseInt(hex.slice(1),16),r=c>>16,g=c>>8&255,b=c&255;
@@ -421,7 +424,8 @@ function fillAt(x,y,hex,l){l=l||0;pushSnap(l);
     if((xx>0&&v[p-1])||(xx<GW-1&&v[p+1])||(yy>0&&v[p-GW])||(yy<GH-1&&v[p+GW])){const i=p*4;if(d[i]+d[i+1]+d[i+2]>330)add.push(p)}}
     add.forEach(p=>{v[p]=1})}
   const lx=LX[l],la=lx.getImageData(0,0,GW,GH),da=la.data;
-  for(let p=0;p<GW*GH;p++)if(v[p]){const i=p*4;da[i]=r;da[i+1]=g;da[i+2]=b;da[i+3]=255}
+  for(let p=0;p<GW*GH;p++)if(v[p]){const i=p*4,ea=da[i+3]/255,oa=al+ea*(1-al);
+    da[i]=(r*al+da[i]*ea*(1-al))/oa;da[i+1]=(g*al+da[i+1]*ea*(1-al))/oa;da[i+2]=(b*al+da[i+2]*ea*(1-al))/oa;da[i+3]=oa*255}
   lx.putImageData(la,0,0)}
 let zm=1,zx=0,zy=0,pan=null;
 function applyZ(){const W=$("#stage").clientWidth,Hh=W/1.5;zx=Math.min(0,Math.max(W-W*zm,zx));zy=Math.min(0,Math.max(Hh-Hh*zm,zy));$("#zin").style.transform="translate("+zx+"px,"+zy+"px) scale("+zm+")"}
@@ -437,7 +441,7 @@ function style(){const w=+$("#rw").value,a=+$("#ra").value/100;
   if(tool==="m")return{c:col,w:w*2.4,a:a*.5};if(tool==="c")return{c:col,w:Math.max(1,w*.9),a:1,pa:a};
   if(tool==="e")return{c:"#ffffff",w:w*3,a:1};return{c:col,w:w,a:a}}
 cv.addEventListener("pointerdown",e=>{if(!can())return;if(tool==="h"){pan={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);return}const[x,y]=pt(e);
-  if(tool==="f"){fillAt(x,y,col,layer);room.emit("fill",{x,y,c:col,l:layer});return}
+  if(tool==="f"){const al=+$("#ra").value/100;fillAt(x,y,col,layer,al);room.emit("fill",{x,y,c:col,l:layer,a:al});return}
   cv.setPointerCapture(e.pointerId);const s=style();cur={s:me+"-"+(++sid),k:tool,pen:e.pointerType==="pen",q:[],l:layer,er:tool==="e"?1:0,...s};
   if(tool==="l"){snap=LX[layer].getImageData(0,0,GW,GH);p0=[x,y];stk.push({l:layer,img:snap});if(stk.length>15)stk.shift();return}
   const w0=cur.a>=1?cur.w*pfn(e):cur.w;cur.q=[w0];drawPts({s:cur.s,c:cur.c,w:w0,a:cur.a,y:cur.l,er:cur.er,k:cur.k,pa:cur.pa,p:[x,y],e:0});buf.push(x,y);ft=setInterval(()=>flush(false),90)});
