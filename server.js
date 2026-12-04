@@ -95,7 +95,7 @@ select.tb{border:0;border-radius:12px;font-family:inherit;font-weight:700;paddin
 <label>ルームコード（みんな同じにする）<input id="cd" maxlength="8"></label>
 <div class="sub">アバターをえらぶ</div><div id="avs" style="display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:4px 0 10px"></div><button id="go" style="width:100%">🌳 林にはいる</button><div id="err" class="sub" style="margin-top:8px"></div></div>
 <div id="game" hidden>
-<div class="row" style="justify-content:flex-end;padding:6px 8px 0"><select id="bs" class="tb" style="flex:0 1 auto;min-width:0"><option value="0" selected>🎵 BGMなし</option><option value="1">🎵 Hopes and Dreams</option><option value="2">🎵 Only My Railgun</option><option value="3">🎵 Flower Dance</option><option value="s">🎵 内蔵メロディ</option><option value="f">📁 自分のファイル…</option></select><span style="font-size:18px;flex:0 0 auto">🔊</span><input type="range" id="vl" min="0" max="100" value="70" style="flex:0 0 28px;width:28px;min-width:0;margin:0;padding:0"><input type="file" id="bf" accept="audio/*" hidden></div>
+<div class="row" style="justify-content:flex-end;padding:6px 8px 0"><select id="bs" class="tb" style="flex:0 1 auto;min-width:0"><option value="0" selected>🎵 BGMなし</option><option value="1">🎵 Hopes and Dreams</option><option value="2">🎵 Only My Railgun</option><option value="3">🎵 Flower Dance</option><option value="s">🎵 内蔵メロディ</option><option value="f">📁 自分のファイル…</option></select><span style="font-size:18px;flex:0 0 auto">🔊</span><input type="range" id="vl" min="0" max="100" value="70" style="flex:0 0 56px;width:56px;min-width:0;margin:0;padding:0"><input type="file" id="bf" accept="audio/*" hidden></div>
 <div class="card" id="wait"><div id="wtxt"></div><div id="rank" style="font-size:18px;font-weight:700;line-height:1.8"></div><div id="sv"></div><div class="sub" id="share"></div>
 <div class="sub" style="margin-top:8px">お題を追加（、で区切って複数OK）</div>
 <div class="row"><input id="aw" placeholder="例：ぞう、ロケット" style="margin:0"><button id="ab" style="flex:0 0 auto">追加</button></div>
@@ -238,7 +238,7 @@ const nameOf=p=>{const x=room.peers().find(q=>q.peer===p);return x?x.presence.na
 function addWords(t){String(t||"").split(/[,、\n]/).map(s=>s.trim().slice(0,12)).filter(Boolean).forEach(w=>{if(H.pool.length<100&&!H.pool.includes(w))H.pool.push(w)});bc()}
 function bc(){if(!isHost)return;
   room.peers().forEach(p=>{const av=Math.max(0,Math.min(16,+p.presence.av||0));if(!H.sc[p.peer])H.sc[p.peer]={n:p.presence.name||"?",s:0,av};else{H.sc[p.peer].n=p.presence.name||H.sc[p.peer].n;H.sc[p.peer].av=av||H.sc[p.peer].av}});
-  room.emit("state",{ph:H.ph,dr:H.dr||null,drs:H.drs||null,rare:H.isRare?1:0,ag:H.ag==null?-1:H.ag,len:H.len||0,fc:H.fc||"",rem:Math.max(0,H.end-Date.now()),sc:H.sc,cor:H.cor,rd:H.idx+1,tot:7,w:H.ph==="draw"?null:(H.word||null),on:room.peers().map(p=>p.peer),pc:H.pool.length,oc:H.only,vt:H.vt,rv:H.rv,x:H.ext?1:0,tt:H.time,of:room.peers().filter(p=>p.off).map(p=>p.peer)})}
+  room.emit("state",{ph:H.ph,dr:H.dr||null,drs:H.drs||null,rare:H.isRare?1:0,tid:H.tid||0,ag:H.ag==null?-1:H.ag,len:H.len||0,fc:H.fc||"",rem:Math.max(0,H.end-Date.now()),sc:H.sc,cor:H.cor,rd:H.idx+1,tot:7,w:H.ph==="draw"?null:(H.word||null),on:room.peers().map(p=>p.peer),pc:H.pool.length,oc:H.only,vt:H.vt,rv:H.rv,x:H.ext?1:0,tt:H.time,of:room.peers().filter(p=>p.off).map(p=>p.peer)})}
 function beat(){if(H.ph==="draw"){if(!(H.drs||[H.dr]).some(d=>room.peers().some(p=>p.peer===d)))endTurn();else (H.drs||[H.dr]).forEach(d=>room.emit("word",{to:d,w:H.word}))}bc()}
 function startGame(){H.order=room.peers().map(p=>p.peer).sort();H.idx=-1;H.vt={};H.rv=false;H.dw=[];Object.values(H.sc).forEach(x=>x.s=0);nextTurn()}
 function nextTurn(){clearTimeout(H.tm);
@@ -247,7 +247,7 @@ function nextTurn(){clearTimeout(H.tm);
   if(H.idx>=7||!here(H.idx)){H.ph="end";H.dr=null;H.vt={};H.rv=false;H.end=Date.now()+45000;bc();H.tm=setTimeout(finishVote,45000);return}
   const pl=H.only&&H.pool.length?H.pool.map(w=>[w]):H.pool.map(w=>[w]).concat(H.words||WORDS);
   const v=pl[Math.floor(Math.random()*pl.length)];H.isRare=!!v.rare;
-  H.dr=H.order[H.idx%H.order.length];H.drs=[H.dr];const np=room.peers().length;if(H.idx===6&&np>=4){const pp=room.peers().map(p=>p.peer).sort((a,b)=>((H.sc[a]||{}).s||0)-((H.sc[b]||{}).s||0)).slice(0,Math.floor(np/2));H.drs=pp;H.dr=pp[0]}H.dw[H.idx]=H.drs;const kn=v.find(x=>/^[ぁ-ゖー・ゔ]+$/.test(x))||v[0];H.v=v.map(N);H.word=v[0];H.len=N(kn).length;H.fc=kn[0];H.cor=[];H.ph="draw";H.ext=false;H.end=Date.now()+H.time;
+  H.dr=H.order[H.idx%H.order.length];H.drs=[H.dr];const np=room.peers().length;if(H.idx===6&&np>=4){const pp=room.peers().map(p=>p.peer).sort((a,b)=>((H.sc[a]||{}).s||0)-((H.sc[b]||{}).s||0)).slice(0,Math.floor(np/2));H.drs=pp;H.dr=pp[0]}H.dw[H.idx]=H.drs;const kn=v.find(x=>/^[ぁ-ゖー・ゔ]+$/.test(x))||v[0];H.v=v.map(N);H.word=v[0];H.len=N(kn).length;H.fc=kn[0];H.cor=[];H.ph="draw";H.ext=false;H.tid=(H.tid||0)+1;H.end=Date.now()+H.time;
   room.emit("clear");H.drs.forEach(d=>room.emit("word",{to:d,w:v[0]}));bc();H.tm=setTimeout(timeUp,H.time)}
 function timeUp(){if(H.ph!=="draw")return;if(!H.ext&&Math.random()<0.2)extraTime();else endTurn()}
 function extraTime(){if(H.ph!=="draw")return;H.ext=true;clearTimeout(H.tm);H.end=Date.now();room.emit("extra");bc();
@@ -340,7 +340,7 @@ function buildAg(){const f=$("#ag");
     agRaf=requestAnimationFrame(loop)};loop()}
 function render(){if(!room)return;
   if(S&&S.ph==="reveal"&&galKey!==S.rd){galKey=S.rd;gal[S.rd-1]={img:snapImg(),w:S.w,dr:S.dr,drs:S.drs||[S.dr],n:(S.drs||[S.dr]).map(p=>(S.sc[p]||{}).n||"?").join("＆")}}
-  buildFin();buildAg();const ps=room.peers();const an=$("#ans");an.hidden=!(S&&S.ph==="reveal");an.textContent="正解："+((S&&S.w)||"");
+  buildFin();buildAg();rareSnd();const ps=room.peers();const an=$("#ans");an.hidden=!(S&&S.ph==="reveal");an.textContent="正解："+((S&&S.w)||"");
   const pl=S&&S.ph!=="lobby"&&S.ph!=="end"&&S.ph!=="win"&&S.ph!=="allgood";$("#wait").hidden=pl;$("#hd").hidden=!pl;$("#right").hidden=false;$("#gs").placeholder=free()?"メッセージを入力":"答えを入力";$("#gb").textContent=free()?"送信":"答える";$("#tools").hidden=!(free()||(pl&&isDr(me)&&S.ph==="draw"));const dt=!free()&&!$("#tools").hidden;$("#tools").classList.toggle("stk",dt);$("#pls").hidden=dt;
   if(!pl){$("#gbox").hidden=false;$("#rx").hidden=true;$("#tl2").hidden=!isHost;$("#ttx").textContent=isHost?"":"制限時間： "+(((S&&S.tt)||180000)/1000)+"秒";const end=S&&S.ph==="end";buildSv();
     $("#wtxt").textContent=(end?"🏆 おしまい！ スコアを見てね":"ともだちを待っています… "+ps.length+" 人（待っている間は、下でみんなで自由に描けるよ）")+(hostPeer?"":"（ホスト不在）");
@@ -358,7 +358,7 @@ function render(){if(!room)return;
     const nm=document.createElement("div");nm.className="nm";nm.textContent=(S.ph==="end"&&x.s===mx&&mx>0?"👑":"")+x.n+(S.on&&!S.on.includes(p)?"（退出）":(S.of&&S.of.includes(p)?"（離席中）":""));
     const pt=document.createElement("div");pt.className="pt";pt.textContent=x.s+"点";r.append(av,nm,pt);sc.appendChild(r)});
   
-  if(S&&pl&&S.ph==="draw"&&lastRd!==S.rd+"d"){lastRd=S.rd+"d";stk=[];if(S.rd===1){gal={};galKey=0}setZoom(1);startSnd();addChat({sys:"第"+S.rd+"ラウンド： "+(S.drs&&S.drs.length>1?"🤝協力プレイ！ "+S.drs.map(p=>(S.sc[p]||{}).n||"?").join("＆")+" が1枚の絵を描くよ！":(S.sc[S.dr]?S.sc[S.dr].n:"?")+" さんが描くよ！")+(S.rare?" ✨レアお題！":"")});clearCv()}}
+  if(S&&pl&&S.ph==="draw"&&lastRd!==S.rd+"d"){lastRd=S.rd+"d";stk=[];if(S.rd===1){gal={};galKey=0}setZoom(1);addChat({sys:"第"+S.rd+"ラウンド： "+(S.drs&&S.drs.length>1?"🤝協力プレイ！ "+S.drs.map(p=>(S.sc[p]||{}).n||"?").join("＆")+" が1枚の絵を描くよ！":(S.sc[S.dr]?S.sc[S.dr].n:"?")+" さんが描くよ！")+(S.rare?" ✨レアお題！":"")});clearCv()}}
 function tick(){if(!S||S.ph==="lobby"){$("#tm").textContent="--";return}
   $("#tm").textContent=Math.max(0,Math.ceil((S.t0+S.rem-Date.now())/1000));
   if(S.ph==="draw"&&!isDr(me)&&!S.cor.includes(me))$("#hint").textContent=hintText();const lf=Math.ceil((S.t0+S.rem-Date.now())/1000);if(S.ph==="draw"&&lf<=20&&lf>0&&lf!==lastTick){lastTick=lf;tone(lf<=5?1320:880,0,.12,lf<=5?.5:.3,"square")}if(S.ph==="draw"&&lf<=5&&lf>0&&lf!==lastBig){lastBig=lf;const c=$("#cdn");c.textContent=lf;c.classList.remove("on");void c.offsetWidth;c.classList.add("on")}const ft=$("#fin-t");if(ft)ft.textContent=Math.max(0,lf)}
@@ -383,6 +383,8 @@ const TL=[["h","✋移動"],["p","✏️ペン"],["m","🖍マーカー"],["c","
   const u=document.createElement("button");u.className="tb";u.textContent="↩️ 一手戻る";u.onclick=undo;T.insertBefore(u,T.firstChild);
   window.sync=()=>{P.querySelectorAll(".sw").forEach((b,i)=>b.classList.toggle("on",tool!=="e"&&COL[i]===col));T.querySelectorAll("[data-k]").forEach(b=>b.classList.toggle("on",b.dataset.k===tool));T.querySelectorAll("[data-l]").forEach(b=>b.classList.toggle("on",+b.dataset.l===layer))};sync()})();
 const LP={};
+let lastRareTid=-1;
+function rareSnd(){if(S&&S.ph==="draw"&&S.rare&&S.tid!==lastRareTid&&S.rem>=(S.tt||180000)-6000){lastRareTid=S.tid;startSnd()}}
 const free=()=>!S||S.ph==="lobby"||S.ph==="end"||S.ph==="win"||S.ph==="allgood";
 const isDr=p=>!!S&&(S.drs?S.drs.includes(p):S.dr===p);
 const canGuess=()=>!free()&&!!S&&S.ph==="draw"&&!isDr(me)&&!S.cor.includes(me);
@@ -404,9 +406,7 @@ function drawPts(d){const l=d.y||0,x=LX[l];x.save();x.lineCap="round";x.lineJoin
   if(LP[d.s]===undefined)pushSnap(l);
   x.globalAlpha=d.a;x.strokeStyle=d.c;x.fillStyle=d.c;x.lineWidth=d.w;let q=LP[d.s];
   for(let i=0;i<d.p.length;i+=2){const px=d.p[i],py=d.p[i+1],wi=(d.q&&d.q[i/2])||d.w;x.lineWidth=wi;
-    if(d.k==="c"){const pa=d.pa||1;x.globalAlpha=pa*.85;x.lineWidth=Math.max(1.5,wi*.7);if(q){x.beginPath();x.moveTo(q[0],q[1]);x.lineTo(px,py);x.stroke()}
-      const sx=q?q[0]:px,sy=q?q[1]:py,n=Math.max(1,Math.ceil(Math.hypot(px-sx,py-sy)/3));
-      for(let t=0;t<n;t++){if(Math.random()<.35){const f=(t+1)/n,an=Math.random()*6.283,rr=Math.random()*wi*.5;x.globalAlpha=pa*.4;x.fillRect(sx+(px-sx)*f+Math.cos(an)*rr,sy+(py-sy)*f+Math.sin(an)*rr,1,1)}}}
+    if(d.k==="c"){const pa=d.pa||1;x.globalAlpha=pa*.85;x.lineWidth=Math.max(1.5,wi*.7);if(q){x.beginPath();x.moveTo(q[0],q[1]);x.lineTo(px,py);x.stroke()}else{x.beginPath();x.arc(px,py,Math.max(.8,wi*.35),0,7);x.fill()}}
     else if(q){x.beginPath();x.moveTo(q[0],q[1]);x.lineTo(px,py);x.stroke()}else{x.beginPath();x.arc(px,py,wi/2,0,7);x.fill()}q=[px,py]}
   LP[d.s]=d.e?null:q;x.restore()}
 function fillAt(x,y,hex,l){l=l||0;pushSnap(l);
