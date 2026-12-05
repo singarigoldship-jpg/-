@@ -3,7 +3,13 @@ const {WebSocketServer}=require("ws");
 const HTML=String.raw`<!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>お絵描きの林</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@700;800&display=swap" rel="stylesheet">
+<title>お絵描きの林</title>
+<meta name="description" content="みんなで描いて、みんなで当てる！ お絵かきチャットゲーム「お絵描きの林」">
+<meta property="og:type" content="website"><meta property="og:site_name" content="お絵描きの林">
+<meta property="og:title" content="あつまれ！お絵描きの林"><meta property="og:description" content="みんなで描いて、みんなで当てる！ お絵かきチャットゲーム">
+<meta property="og:image" content="__ORIGIN__/ogp.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="__ORIGIN__/">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="あつまれ！お絵描きの林"><meta name="twitter:description" content="みんなで描いて、みんなで当てる！ お絵かきチャットゲーム"><meta name="twitter:image" content="__ORIGIN__/ogp.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@700;800&display=swap" rel="stylesheet">
 <style>
 :root{--ui:"Mochiy Pop One","M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;--bg:#fff4dc;--fg:#5a3d2b;--card:#fffdf6;--line:#e0b97a;--acc:#ff8fa3;--acc2:#7ccf8a;--ok:#2e9d4f}
 *{box-sizing:border-box}
@@ -458,14 +464,15 @@ const fs=require("fs"),path=require("path");
 const BF=path.join(__dirname,"blackout.mp3");
 const server=http.createServer((q,r)=>{
   if(q.url.split("?")[0]==="/blackout.mp3"){if(!fs.existsSync(BF)){r.writeHead(404);return r.end()}const b=fs.readFileSync(BF);r.writeHead(200,{"Content-Type":"audio/mpeg","Content-Length":b.length});return r.end(b)}
-  const pu=q.url.split("?")[0];if(/^\/(bgm[123]\.mp3|extra\.mp4|words\.txt|allgood\.mp4|start\.mp3)$/.test(pu)){const f=path.join(__dirname,pu.slice(1));
+  const pu=q.url.split("?")[0];if(/^\/(bgm[123]\.mp3|extra\.mp4|words\.txt|allgood\.mp4|start\.mp3|ogp\.jpg)$/.test(pu)){const f=path.join(__dirname,pu.slice(1));
     if(!fs.existsSync(f)){r.writeHead(404);return r.end()}
-    const ct=pu.endsWith(".mp4")?"video/mp4":pu.endsWith(".txt")?"text/plain; charset=utf-8":"audio/mpeg",b=fs.readFileSync(f),m=/bytes=(\d*)-(\d*)/.exec(q.headers.range||"");
+    const ct=pu.endsWith(".mp4")?"video/mp4":pu.endsWith(".txt")?"text/plain; charset=utf-8":pu.endsWith(".jpg")?"image/jpeg":"audio/mpeg",b=fs.readFileSync(f),m=/bytes=(\d*)-(\d*)/.exec(q.headers.range||"");
     if(m){const st=m[1]?+m[1]:0,en=m[2]?Math.min(+m[2],b.length-1):b.length-1;
       r.writeHead(206,{"Content-Type":ct,"Accept-Ranges":"bytes","Content-Range":"bytes "+st+"-"+en+"/"+b.length,"Content-Length":en-st+1});return r.end(b.slice(st,en+1))}
     r.writeHead(200,{"Content-Type":ct,"Accept-Ranges":"bytes","Content-Length":b.length});return r.end(b)}
   if(/^\/av([1-9]|1[0-6])\.jpg$/.test(pu)){const f=path.join(__dirname,pu.slice(1));if(!fs.existsSync(f)){r.writeHead(404);return r.end()}const b=fs.readFileSync(f);r.writeHead(200,{"Content-Type":"image/jpeg","Content-Length":b.length,"Cache-Control":"max-age=86400"});return r.end(b)}
-  r.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});r.end(HTML)});
+  const origin=String(q.headers["x-forwarded-proto"]||"http").split(",")[0].trim()+"://"+String(q.headers.host||"localhost");
+  r.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});r.end(HTML.split("__ORIGIN__").join(origin))});
 const wss=new WebSocketServer({server});
 const rooms=new Map();let seq=0;
 function send(w,o){if(w.readyState===1)w.send(JSON.stringify(o))}
