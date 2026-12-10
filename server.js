@@ -44,6 +44,8 @@ h1,button,select,.bx,.bx b,#hint,.sub,.tb,.ft,.fs,#ans,.fl.ok,#fx b,.pt,#wtxt,#s
 .ci.l{left:0;animation:ciL 3.4s ease-in-out forwards}.ci.r{right:0;animation:ciR 3.4s ease-in-out forwards}
 @keyframes ciL{0%{transform:translateX(-115%)}12%{transform:translateX(0)}86%{transform:translateX(0)}100%{transform:translateX(-115%)}}
 @keyframes ciR{0%{transform:translateX(115%)}12%{transform:translateX(0)}86%{transform:translateX(0)}100%{transform:translateX(115%)}}
+#tsb{text-align:center;background:#222;color:#ffd54a;font-size:12px;padding:2px;font-family:var(--ui)}
+#tsb[hidden]{display:none}
 #crb{text-align:center;font-family:var(--ui);padding:3px;font-size:15px}
 #crb.cr{background:linear-gradient(90deg,#b8860b,#ffd54a,#b8860b);color:#5a3a00}#crb.rush{background:#111}#crb small{color:#fff;margin-left:8px}
 #crfx{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-family:var(--ui);text-align:center;padding:16px;overflow:hidden}#crfx[hidden]{display:none}
@@ -139,11 +141,12 @@ select.tb{border:0;border-radius:12px;font-family:inherit;font-weight:700;paddin
 <label id="ol" class="sub" hidden><input type="checkbox" id="oc" style="width:auto;margin:6px 4px 0 0">追加したお題だけで遊ぶ</label>
 <label id="mdl" class="sub" hidden style="display:block;margin-top:6px">モード <select id="md" class="tb"><option value="n">通常</option><option value="cr">🎰 CRおえ林</option></select></label>
 <label id="gnl" class="sub" hidden style="display:block;margin-top:6px">お題のジャンル： <label style="display:inline"><input type="checkbox" id="gp" checked style="width:auto;margin:0 3px">人物</label> <label style="display:inline"><input type="checkbox" id="gl" checked style="width:auto;margin:0 3px">場所</label></label>
+<label id="tsl" class="sub" hidden style="display:block;margin-top:6px"><input type="checkbox" id="ts" style="width:auto;margin:0 4px 0 0">🧪 テストモード（ランキングに載りません）</label>
 <label id="tl2" class="sub" hidden>制限時間 <input type="range" id="tr" min="60" max="600" step="30" value="180" style="width:55%;margin:0;padding:0;vertical-align:middle"> <b id="tv">180</b>秒（最大600秒）</label><div class="sub" id="ttx"></div>
 <button id="start" style="width:100%;margin-top:8px" hidden>ゲームスタート</button></div>
 <div id="play">
 <div id="hd"><div class="bx">のこり<b id="rn">-</b>枚</div><span id="hint"></span><span id="rare" class="rare" hidden>✨レア✨</span><div class="bx">のこり<b id="tm">--</b>秒</div></div>
-<div id="crb" hidden></div><div id="coopb" hidden></div><div id="main"><div id="left"><div id="stage"><div id="ans" hidden></div><div id="zin"><canvas id="cv" width="1200" height="800"></canvas><canvas id="cv1" class="ly" width="1200" height="800"></canvas><canvas id="cv2" class="ly" width="1200" height="800"></canvas></div></div>
+<div id="tsb" hidden>🧪 テストモード中（ランキングに載りません）</div><div id="crb" hidden></div><div id="coopb" hidden></div><div id="main"><div id="left"><div id="stage"><div id="ans" hidden></div><div id="zin"><canvas id="cv" width="1200" height="800"></canvas><canvas id="cv1" class="ly" width="1200" height="800"></canvas><canvas id="cv2" class="ly" width="1200" height="800"></canvas></div></div>
 
 </div><div id="right"><button id="rr" class="tb" hidden style="margin:2px 0 6px">🎲 お題を変える（1回だけ）</button><div id="rx" style="display:flex;flex-wrap:wrap;gap:4px;padding:2px 0 6px" hidden></div><div class="row" id="gbox" hidden><input id="gs" placeholder="答えを入力" style="margin:0"><input type="color" id="fc" value="#000000" title="文字の色" style="flex:0 0 44px;height:42px;padding:0;margin:0"><input type="range" id="fz" min="14" max="40" value="18" title="流れる文字の大きさ" style="flex:0 0 60px;margin:0;padding:0"><button id="gb" style="flex:0 0 auto">答える</button></div>
 <div class="card" id="chat"></div></div></div></div>
@@ -182,13 +185,13 @@ function buildCrFx(){const f=$("#crfx");
   else if(x.t==="a"){const a=new Audio("/"+x.f);a.volume=vol;a.play().catch(()=>{});fxMedia=a;f.appendChild(mk("fxg"))}
   else if(x.t==="txt"){f.appendChild(mk("fxt "+(x.k||"white"),x.s));if(x.s2)f.appendChild(mk("fxs",x.s2))}
   else if(x.t==="cnt"){f.appendChild(mk("fxn",String(x.n)))}}
-let RK={score:[],streak:[]};
+let RK={score:[],streak:[],epoch:0};
 function rkMergeL(a,b){const m=new Map();[...(a||[]),...(b||[])].forEach(x=>{if(!x||typeof x.n!=="string"||!(x.v>=0))return;if(!m.has(x.n)||m.get(x.n).v<x.v)m.set(x.n,x)});return [...m.values()].sort((p,q)=>q.v-p.v).slice(0,5)}
-function rkLoad(){try{const j=JSON.parse(localStorage.getItem("oek-rank")||"{}");RK.score=rkMergeL(j.score,[]);RK.streak=rkMergeL(j.streak,[])}catch(e){}}
+function rkLoad(){try{const j=JSON.parse(localStorage.getItem("oek-rank")||"{}");RK.score=rkMergeL(j.score,[]);RK.streak=rkMergeL(j.streak,[]);RK.epoch=j.epoch|0}catch(e){}}
 function rkSave(){try{localStorage.setItem("oek-rank",JSON.stringify(RK))}catch(e){}}
-function rkApply(j){if(!j)return;RK.score=rkMergeL(RK.score,j.score);RK.streak=rkMergeL(RK.streak,j.streak);rkSave();rkRender()}
+function rkApply(j){if(!j)return;const ep=j.epoch|0;if(ep>(RK.epoch|0)){RK.score=[];RK.streak=[];RK.epoch=ep}if(ep===(RK.epoch|0)){RK.score=rkMergeL(RK.score,j.score);RK.streak=rkMergeL(RK.streak,j.streak)}rkSave();rkRender()}
 function rkSync(post){fetch(post?"/rank":"/rank.json",post?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(RK)}:undefined).then(r=>r.json()).then(rkApply).catch(()=>{})}
-function rkPost(d){fetch("/rank",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)}).then(r=>r.json()).then(j=>{rkApply(j);if(room)room.emit("rank")}).catch(()=>{})}
+function rkPost(d){fetch("/rank",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({epoch:RK.epoch|0},d))}).then(r=>r.json()).then(j=>{rkApply(j);if(room)room.emit("rank")}).catch(()=>{})}
 function rkTable(list,unit){const t=document.createElement("div");
   for(let i=0;i<5;i++){const x=list[i],r=document.createElement("div");r.className="rkr";const no=document.createElement("b");no.textContent=(i+1)+"位";r.appendChild(no);
     if(x){const av=document.createElement("span");av.className="rka";if(x.av){const im=document.createElement("img");im.src="/av"+x.av+".jpg";im.onerror=()=>im.remove();av.appendChild(im)}
@@ -307,7 +310,7 @@ function wire(){
   room.on("fill",m=>{if(m.sameTab)return;if(!free()&&(!S||!isDr(m.peer)))return;opAdd({t:"f",id:m.data.id||("f"+(++rc)),owner:m.peer,x:m.data.x,y:m.data.y,c:m.data.c,l:m.data.l||0,a:m.data.a==null?1:m.data.a,u:false});fillAt(m.data.x,m.data.y,m.data.c,m.data.l,m.data.a)});
   room.on("guess",m=>{if(isHost)onGuess(m)});
   room.on("reroll",m=>{if(!isHost||H.ph!=="draw"||H.rerolled||!(H.drs||[H.dr]).includes(m.peer))return;H.rerolled=true;const v=pickWord();(H.drs||[H.dr]).forEach(d=>room.emit("word",{to:d,w:v[0]}));bc();room.emit("chat",{sys:"🎲 お題が変わったよ！"})});
-  room.on("newhost",m=>{if(!fh(m))return;const d=m.data||{};if(d.to!==me)return;becomeHost();Object.assign(H,{sc:d.sc||{},pool:d.pool||[],only:!!d.only,time:d.time||180000,mode:d.mode||"n",noP:!!d.noP,noL:!!d.noL});$("#tr").value=Math.round(H.time/1000);$("#tv").textContent=Math.round(H.time/1000);room.emit("hostack");bc();addChat({sys:"🔑 あなたがオーナーになりました。"})});
+  room.on("newhost",m=>{if(!fh(m))return;const d=m.data||{};if(d.to!==me)return;becomeHost();Object.assign(H,{sc:d.sc||{},pool:d.pool||[],only:!!d.only,time:d.time||180000,mode:d.mode||"n",noP:!!d.noP,noL:!!d.noL,test:!!d.test});$("#tr").value=Math.round(H.time/1000);$("#tv").textContent=Math.round(H.time/1000);room.emit("hostack");bc();addChat({sys:"🔑 あなたがオーナーになりました。"})});
   room.on("cutin",m=>{if(fh(m)&&m.data)showCutin(String(m.data.f||""))});
   room.on("rank",m=>{if(!m.sameTab)rkSync(false)});
   room.on("hostack",m=>{if(xfer&&m.peer===xfer){xfer=null;room.presence({host:false})}});
@@ -324,13 +327,13 @@ const nameOf=p=>{const x=room.peers().find(q=>q.peer===p);return x?x.presence.na
 function addWords(t){String(t||"").split(/[,、\n]/).map(s=>s.trim().slice(0,12)).filter(Boolean).forEach(w=>{if(H.pool.length<100&&!H.pool.includes(w))H.pool.push(w)});bc()}
 function bc(){if(!isHost)return;
   room.peers().forEach(p=>{const av=Math.max(0,Math.min(16,+p.presence.av||0));if(!H.sc[p.peer])H.sc[p.peer]={n:p.presence.name||"?",s:0,av};else{H.sc[p.peer].n=p.presence.name||H.sc[p.peer].n;H.sc[p.peer].av=av||H.sc[p.peer].av}});
-  room.emit("state",{ph:H.ph,dr:H.dr||null,drs:H.drs||null,ow:me,md:H.mode||"n",np:H.noP?1:0,nl:H.noL?1:0,rush:H.rush?1:0,streak:H.streak||0,gn:H.gn||0,fx:H.ph==="fx"?H.fx:null,rr:H.rerolled?1:0,sk:room.peers().filter(p=>p.presence.skip).map(p=>p.peer),rare:H.isRare?1:0,tid:H.tid||0,ag:H.ag==null?-1:H.ag,len:H.len||0,fc:H.fc||"",rem:Math.max(0,H.end-Date.now()),sc:H.sc,cor:H.cor,rd:H.idx+1,tot:7,w:H.ph==="draw"?null:(H.word||null),on:room.peers().map(p=>p.peer),pc:H.pool.length,oc:H.only,vt:H.vt,rv:H.rv,x:H.ext?1:0,tt:H.time,of:room.peers().filter(p=>p.off).map(p=>p.peer)})}
+  room.emit("state",{ph:H.ph,dr:H.dr||null,drs:H.drs||null,ow:me,md:H.mode||"n",np:H.noP?1:0,nl:H.noL?1:0,ts:H.test?1:0,rush:H.rush?1:0,streak:H.streak||0,gn:H.gn||0,fx:H.ph==="fx"?H.fx:null,rr:H.rerolled?1:0,sk:room.peers().filter(p=>p.presence.skip).map(p=>p.peer),rare:H.isRare?1:0,tid:H.tid||0,ag:H.ag==null?-1:H.ag,len:H.len||0,fc:H.fc||"",rem:Math.max(0,H.end-Date.now()),sc:H.sc,cor:H.cor,rd:H.idx+1,tot:7,w:H.ph==="draw"?null:(H.word||null),on:room.peers().map(p=>p.peer),pc:H.pool.length,oc:H.only,vt:H.vt,rv:H.rv,x:H.ext?1:0,tt:H.time,of:room.peers().filter(p=>p.off).map(p=>p.peer)})}
 function beat(){if(H.ph==="draw"){if(!(H.drs||[H.dr]).some(d=>room.peers().some(p=>p.peer===d)))endTurn();else (H.drs||[H.dr]).forEach(d=>room.emit("word",{to:d,w:H.word}))}bc()}
 function startGame(){H.order=room.peers().map(p=>p.peer).sort();H.idx=-1;H.vt={};H.rv=false;H.dw=[];H.done=[];H.cnt={};H.lastDr=null;H.rush=false;H.streak=0;H.gn=(H.gn||0)+1;clearTimeout(H.fxT);Object.values(H.sc).forEach(x=>x.s=0);nextTurn()}
 function pickWord(){let ws=H.words||WORDS;if(H.noP||H.noL)ws=ws.filter(x=>!(H.noP&&x.g==="P")&&!(H.noL&&x.g==="L"));let pl=H.only&&H.pool.length?H.pool.map(w=>[w]):H.pool.map(w=>[w]).concat(ws);if(!pl.length)pl=WORDS;const v=pl[Math.floor(Math.random()*pl.length)];H.isRare=!!v.rare;const kn=v.find(x=>/^[ぁ-ゖー・ゔ]+$/.test(x))||v[0];H.v=v.map(N);H.word=v[0];H.len=N(kn).length;H.fc=kn[0];return v}
 function nextTurn(){clearTimeout(H.tm);
   const present=room.peers().map(p=>p.peer);H.idx++;const skipped=new Set(room.peers().filter(p=>p.presence.skip).map(p=>p.peer)),av0=present.filter(p=>!skipped.has(p)),base=av0.length?av0:present;
-  if(H.idx>=7||!present.length){H.ph="end";H.dr=null;H.vt={};H.rv=false;H.end=Date.now()+45000;rkPost({score:Object.values(H.sc).map(x=>({n:x.n,av:x.av||0,v:x.s,t:Date.now()}))});bc();H.tm=setTimeout(finishVote,45000);return}
+  if(H.idx>=7||!present.length){H.ph="end";H.dr=null;H.vt={};H.rv=false;H.end=Date.now()+45000;if(!H.test)rkPost({score:Object.values(H.sc).map(x=>({n:x.n,av:x.av||0,v:x.s,t:Date.now()}))});bc();H.tm=setTimeout(finishVote,45000);return}
   startTurn(false)}
 function startTurn(rush){const present=room.peers().map(p=>p.peer),skipped=new Set(room.peers().filter(p=>p.presence.skip).map(p=>p.peer)),av0=present.filter(p=>!skipped.has(p)),base=av0.length?av0:present;if(!present.length)return;
   let cands=base.filter(p=>!(H.done||[]).includes(p));
@@ -353,7 +356,7 @@ const crRand=()=>window.__rnd?window.__rnd():Math.random();
 const crPick=a=>a[Math.floor(crRand()*a.length)];
 const crFile=n=>"cr"+(n<10?"0":"")+n+".mp4";
 function crV(n,fo){const vd=Math.ceil((CRD[n]||6)*1000)+300;return{t:"v",f:crFile(n),vd,fo:fo||0,d:vd+(fo||0)}}
-function rushEnd(){const d=H.sc[H.rushDr];if(d&&H.streak>0)rkPost({streak:[{n:d.n,av:d.av||0,v:H.streak,t:Date.now()}]});H.rush=false}
+function rushEnd(){const d=H.sc[H.rushDr];if(!H.test&&d&&H.streak>0)rkPost({streak:[{n:d.n,av:d.av||0,v:H.streak,t:Date.now()}]});H.rush=false}
 function fxSeq(steps,then){clearTimeout(H.fxT);let i=0;const run=()=>{if(i>=steps.length){if(then)then();return}const st=steps[i++];H.ph="fx";H.fxId=(H.fxId||0)+1;H.fx=Object.assign({id:H.fxId},st);H.end=Date.now()+(st.d||0);bc();H.fxT=setTimeout(run,st.d||0)};run()}
 function afterReveal(){if(H.mode!=="cr"){nextTurn();return}
   if(H.rush){if(H.cor.length)crCount();else fxSeq([{t:"txt",s:"ラッシュ終了",k:"white",d:2500}],()=>{rushEnd();nextTurn()});return}
@@ -456,14 +459,14 @@ function render(){if(!room)return;
   if(S&&S.ph==="reveal"&&!S.rush&&galKey!==S.rd){galKey=S.rd;galVer++;gal[S.rd-1]={img:snapImg(),w:S.w,dr:S.dr,drs:S.drs||[S.dr],n:(S.drs||[S.dr]).map(p=>(S.sc[p]||{}).n||"?").join("＆")}}
   buildFin();buildAg();buildCrFx();rareSnd();seCheck();const ps=room.peers();const an=$("#ans");an.hidden=!(S&&S.ph==="reveal");an.textContent="正解："+((S&&S.w)||"");
   const pl=S&&S.ph!=="lobby"&&S.ph!=="end"&&S.ph!=="win"&&S.ph!=="allgood";$("#wait").hidden=pl;$("#hd").hidden=!pl;$("#right").hidden=false;$("#gs").placeholder=free()?"メッセージを入力":"答えを入力";$("#gb").textContent=free()?"送信":"答える";$("#tools").hidden=!(free()||(pl&&isDr(me)&&S.ph==="draw"));const dt=!free()&&!$("#tools").hidden,tlE=$("#tools"),dk=$("#dock"),plE=$("#pls");if(dt){if(tlE.parentNode!==dk)dk.insertBefore(tlE,plE)}else if(tlE.parentNode===dk)dk.parentNode.insertBefore(tlE,dk);plE.classList.toggle("mini",dt);plE.hidden=plsOff;
-  if(!pl){$("#gbox").hidden=false;$("#rx").hidden=true;$("#rr").hidden=true;$("#coopb").hidden=true;$("#tl2").hidden=!isHost;$("#mdl").hidden=!isHost;if(isHost&&H)$("#md").value=H.mode||"n";$("#ttx").textContent=isHost?"":"制限時間： "+(((S&&S.tt)||180000)/1000)+"秒"+(S&&S.md==="cr"?"　🎰モード： CRおえ林":"")+(S&&(S.np||S.nl)?"　ジャンルOFF："+(S.np?"人物 ":"")+(S.nl?"場所":""):"");$("#gnl").hidden=!isHost;if(isHost&&H){$("#gp").checked=!H.noP;$("#gl").checked=!H.noL}$("#crb").hidden=true;const end=S&&S.ph==="end";buildSv();
+  if(!pl){$("#gbox").hidden=false;$("#rx").hidden=true;$("#rr").hidden=true;$("#coopb").hidden=true;$("#tl2").hidden=!isHost;$("#mdl").hidden=!isHost;if(isHost&&H)$("#md").value=H.mode||"n";$("#ttx").textContent=isHost?"":"制限時間： "+(((S&&S.tt)||180000)/1000)+"秒"+(S&&S.md==="cr"?"　🎰モード： CRおえ林":"")+(S&&(S.np||S.nl)?"　ジャンルOFF："+(S.np?"人物 ":"")+(S.nl?"場所":""):"")+(S&&S.ts?"　🧪テストモード（ランキングに載りません）":"");$("#gnl").hidden=!isHost;$("#tsl").hidden=!isHost;if(isHost&&H)$("#ts").checked=!!H.test;$("#tsb").hidden=true;if(isHost&&H){$("#gp").checked=!H.noP;$("#gl").checked=!H.noL}$("#crb").hidden=true;const end=S&&S.ph==="end";buildSv();
     $("#wtxt").textContent=(end?"🏆 おしまい！ スコアを見てね":"ともだちを待っています… "+ps.length+" 人（待っている間は、下でみんなで自由に描けるよ）")+(hostPeer?"":"（ホスト不在）");
     $("#share").textContent="ルームコード： "+code+(S&&S.ow&&S.sc[S.ow]?"　🔑オーナー： "+S.sc[S.ow].n:"");
     const ow=$("#otx");ow.hidden=!(isHost&&(!S||S.ph==="lobby"));if(!ow.hidden){const others=room.peers().filter(p=>p.peer!==me),k=others.map(p=>p.peer+":"+(p.presence.name||"?")).join("|");if(k!==ow.dataset.k){ow.dataset.k=k;const sel=$("#ots");sel.textContent="";others.forEach(p=>{const o=document.createElement("option");o.value=p.peer;o.textContent=p.presence.name||"?";sel.appendChild(o)})}}
     $("#pc").textContent=S&&S.pc?"追加されたお題： "+S.pc+" こ":"";
     $("#ol").hidden=!isHost;
     const b=$("#start");b.hidden=!isHost;b.disabled=ps.length<2;b.textContent=end?"もういちど遊ぶ":(ps.length<2?"2人以上で開始できます":"ゲームスタート")}
-  if(pl){const dr=isDr(me);$("#rx").hidden=dr;$("#rr").hidden=!(dr&&S.ph==="draw"&&!S.rr);const cb=$("#coopb"),co=S.drs&&S.drs.length>1;const crb=$("#crb");if(S.md==="cr"&&(S.ph==="draw"||S.ph==="reveal")){crb.hidden=false;if(S.rush){crb.className="rush";crb.innerHTML='<span class="rare">絵を伝えられればラッシュ継続！？</span><small>継続数 '+(S.streak|0)+"</small>"}else{crb.className="cr";crb.textContent="🎰 CRおえ林"}}else crb.hidden=true;
+  if(pl){const dr=isDr(me);$("#rx").hidden=dr;$("#rr").hidden=!(dr&&S.ph==="draw"&&!S.rr);const cb=$("#coopb"),co=S.drs&&S.drs.length>1;$("#tsb").hidden=!S.ts;const crb=$("#crb");if(S.md==="cr"&&(S.ph==="draw"||S.ph==="reveal")){crb.hidden=false;if(S.rush){crb.className="rush";crb.innerHTML='<span class="rare">絵を伝えられればラッシュ継続！？</span><small>継続数 '+(S.streak|0)+"</small>"}else{crb.className="cr";crb.textContent="🎰 CRおえ林"}}else crb.hidden=true;
   cb.hidden=!co;if(co)cb.textContent="🤝 協力プレイ： "+S.drs.map(p=>(S.sc[p]||{}).n||"?").join(" ＆ ")+" が描いています";$("#rare").hidden=!S.rare;$("#rn").textContent=Math.max(0,S.tot-S.rd+1);
     $("#hint").textContent=S.ph==="reveal"?"答え： "+(S.w||""):dr?"お題： "+(myWord||"…"):hintText();
     $("#gbox").hidden=false;$("#gs").placeholder=canGuess()?"答えを入力":"チャット";$("#gb").textContent=canGuess()?"答える":"送信";
@@ -626,10 +629,11 @@ $("#pt").onclick=()=>{plsOff=!plsOff;$("#pt").textContent="👥アバター:"+(p
 $("#sk").onclick=()=>{skipMe=!skipMe;$("#sk").textContent="🚽描き手拒否:"+(skipMe?"ON":"OFF");room.presence({skip:skipMe})};
 $("#nmT").onclick=()=>{showNames=!showNames;$("#nmT").textContent="🏷名前:"+(showNames?"ON":"OFF");if(!showNames)Object.values(curEls).forEach(c=>c.el.style.display="none")};
 $("#rr").onclick=()=>room.emit("reroll");
+$("#ts").onchange=()=>{if(isHost&&H){H.test=$("#ts").checked;bc()}};
 $("#gp").onchange=()=>{if(isHost&&H){H.noP=!$("#gp").checked;bc()}};$("#gl").onchange=()=>{if(isHost&&H){H.noL=!$("#gl").checked;bc()}};
 $("#md").onchange=e=>{if(isHost&&H){H.mode=e.target.value;bc()}};
 $("#otb").onclick=()=>{if(!isHost||H.ph!=="lobby")return;const to=$("#ots").value;if(!to||to===me)return;
-  room.emit("newhost",{to,sc:H.sc,pool:H.pool,only:H.only,time:H.time,mode:H.mode,noP:H.noP,noL:H.noL});clearInterval(beatT);xfer=to;isHost=false;hostPeer=to;H=null;addChat({sys:"🔑 オーナーを譲りました。"});render()};
+  room.emit("newhost",{to,sc:H.sc,pool:H.pool,only:H.only,time:H.time,mode:H.mode,noP:H.noP,noL:H.noL,test:H.test});clearInterval(beatT);xfer=to;isHost=false;hostPeer=to;H=null;addChat({sys:"🔑 オーナーを譲りました。"});render()};
 
 $("#rkb").onclick=()=>{rkRender();rkSync(false);$("#rkov").hidden=false};
 $("#rkx").onclick=()=>{$("#rkov").hidden=true};
@@ -639,15 +643,15 @@ rkLoad();rkRender();rkSync(true);
 `;
 const fs=require("fs"),path=require("path");
 const BF=path.join(__dirname,"blackout.mp3");
-const RF=path.join(__dirname,"rank.json");let RANK={score:[],streak:[]};
+const RF=path.join(__dirname,"rank.json");const RANK_EPOCH=2;let RANK={score:[],streak:[],epoch:RANK_EPOCH};
 function rkClean(a){return (Array.isArray(a)?a:[]).filter(x=>x&&typeof x.n==="string"&&Number.isFinite(+x.v)).slice(0,20).map(x=>({n:x.n.slice(0,12),av:Math.max(0,Math.min(16,Math.floor(+x.av||0))),v:Math.min(1e9,Math.max(0,Math.floor(+x.v))),t:Math.floor(+x.t||0)}))}
 function rkMerge(a,b){const m=new Map();[...a,...b].forEach(x=>{if(!m.has(x.n)||m.get(x.n).v<x.v)m.set(x.n,x)});return [...m.values()].sort((p,q)=>q.v-p.v).slice(0,5)}
-try{const j=JSON.parse(fs.readFileSync(RF,"utf8"));RANK={score:rkMerge([],rkClean(j.score)),streak:rkMerge([],rkClean(j.streak))}}catch(e){}
+try{const j=JSON.parse(fs.readFileSync(RF,"utf8"));if((j.epoch|0)===RANK_EPOCH)RANK={score:rkMerge([],rkClean(j.score)),streak:rkMerge([],rkClean(j.streak)),epoch:RANK_EPOCH}}catch(e){}
 const server=http.createServer((q,r)=>{
   if(q.url.split("?")[0]==="/blackout.mp3"){if(!fs.existsSync(BF)){r.writeHead(404);return r.end()}const b=fs.readFileSync(BF);r.writeHead(200,{"Content-Type":"audio/mpeg","Content-Length":b.length});return r.end(b)}
   const pu=q.url.split("?")[0];
   if(pu==="/rank.json"){r.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});return r.end(JSON.stringify(RANK))}
-  if(pu==="/rank"&&q.method==="POST"){let b="";q.on("data",c=>{b+=c;if(b.length>8000)q.destroy()});q.on("end",()=>{try{const j=JSON.parse(b);RANK.score=rkMerge(RANK.score,rkClean(j.score));RANK.streak=rkMerge(RANK.streak,rkClean(j.streak));try{fs.writeFileSync(RF,JSON.stringify(RANK))}catch(e){}}catch(e){}r.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});r.end(JSON.stringify(RANK))});return}if(/^\/(bgm[123]\.mp3|extra\.mp4|words\.txt|allgood\.mp4|start\.mp3|ogp\.jpg|myturn\.mp3|cr(0[1-9]|1[0-9])\.mp4|cr20\.mp3|ci[1-8]\.(?:jpg|png|gif))$/.test(pu)){const f=path.join(__dirname,pu.slice(1));
+  if(pu==="/rank"&&q.method==="POST"){let b="";q.on("data",c=>{b+=c;if(b.length>8000)q.destroy()});q.on("end",()=>{try{const j=JSON.parse(b);if((j.epoch|0)===RANK_EPOCH){RANK.score=rkMerge(RANK.score,rkClean(j.score));RANK.streak=rkMerge(RANK.streak,rkClean(j.streak));try{fs.writeFileSync(RF,JSON.stringify(RANK))}catch(e){}}}catch(e){}r.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});r.end(JSON.stringify(RANK))});return}if(/^\/(bgm[123]\.mp3|extra\.mp4|words\.txt|allgood\.mp4|start\.mp3|ogp\.jpg|myturn\.mp3|cr(0[1-9]|1[0-9])\.mp4|cr20\.mp3|ci[1-8]\.(?:jpg|png|gif))$/.test(pu)){const f=path.join(__dirname,pu.slice(1));
     if(!fs.existsSync(f)){r.writeHead(404);return r.end()}
     const ct=pu.endsWith(".mp4")?"video/mp4":pu.endsWith(".txt")?"text/plain; charset=utf-8":pu.endsWith(".jpg")?"image/jpeg":pu.endsWith(".png")?"image/png":pu.endsWith(".gif")?"image/gif":"audio/mpeg",b=fs.readFileSync(f),m=/bytes=(\d*)-(\d*)/.exec(q.headers.range||"");
     if(m){const st=m[1]?+m[1]:0,en=m[2]?Math.min(+m[2],b.length-1):b.length-1;
