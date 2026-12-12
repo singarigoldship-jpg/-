@@ -14,7 +14,8 @@ const HTML=String.raw`<!DOCTYPE html>
 :root{--ui:"Mochiy Pop One","M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;--bg:#fff4dc;--fg:#5a3d2b;--card:#fffdf6;--line:#e0b97a;--acc:#ff8fa3;--acc2:#7ccf8a;--ok:#2e9d4f}
 *{box-sizing:border-box}
 html,body{margin:0;color:var(--fg);font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;background:#9ad8a8;-webkit-tap-highlight-color:transparent}
-#app{max-width:none;margin:0;padding:0}#lobby{max-width:520px;margin:12px auto;width:calc(100% - 24px)}#game{display:flex;flex-direction:column;min-height:100dvh}#play{flex:1}#wait{margin:8px}#left{min-width:0}
+#wall{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}#wall img{position:absolute;mix-blend-mode:multiply;opacity:.5;border-radius:6px}
+#app{max-width:none;margin:0;padding:0;position:relative;z-index:1}#lobby{max-width:520px;margin:12px auto;width:calc(100% - 24px)}#game{display:flex;flex-direction:column;min-height:100dvh}#play{flex:1}#wait{margin:8px}#left{min-width:0}
 h1{margin:4px auto 10px;font-size:26px;text-align:center;color:#fff;text-shadow:0 2px 0 #7a4a22,2px 2px 0 #7a4a22,-2px 2px 0 #7a4a22;background:linear-gradient(#d9a15f,#b87a3b);border:4px solid #7a4a22;border-radius:18px;padding:6px 10px;max-width:420px;box-shadow:0 5px 0 #7a4a22,inset 0 3px 0 #ecc48d}
 body{background:radial-gradient(circle at 12px 12px,#fff8 3px,transparent 4px),radial-gradient(circle at 36px 36px,#fff6 2px,transparent 3px),linear-gradient(160deg,#cdeeb8,#9ad8a8 60%,#7cc7b0) fixed;background-size:48px 48px,48px 48px,auto;min-height:100dvh}
 .card{background:linear-gradient(#fffdf6,#fff6e0);border:4px solid #d9a15f;border-radius:22px;padding:12px;margin:10px 0;box-shadow:0 5px 0 #b87a3b,inset 0 0 0 3px #fff}
@@ -125,7 +126,7 @@ select.tb{border:0;border-radius:12px;font-family:inherit;font-weight:700;paddin
 @keyframes fall{to{top:110%;transform:rotate(540deg)}}
 [hidden]{display:none!important}
 </style></head><body>
-<div id="app"><h1>🌳 お絵描きの林 🎨</h1>
+<div id="wall"></div><div id="app"><h1>🌳 お絵描きの林 🎨</h1>
 <div id="lobby" class="card">
 <div class="sub">1人がお題の絵を描いて、みんなで当てよう！</div>
 <label>なまえ<input id="nm" maxlength="10" placeholder="ニックネーム"></label>
@@ -185,6 +186,24 @@ function buildCrFx(){const f=$("#crfx");
   else if(x.t==="a"){const a=new Audio("/"+x.f);a.volume=vol;a.play().catch(()=>{});fxMedia=a;f.appendChild(mk("fxg"))}
   else if(x.t==="txt"){f.appendChild(mk("fxt "+(x.k||"white"),x.s));if(x.s2)f.appendChild(mk("fxs",x.s2))}
   else if(x.t==="cnt"){f.appendChild(mk("fxn",String(x.n)))}}
+let WL=[];
+function wallLoad(){try{WL=JSON.parse(localStorage.getItem("oek-wall")||"[]")}catch(e){WL=[]}}
+function wallSave(){for(;;){try{localStorage.setItem("oek-wall",JSON.stringify(WL));return}catch(e){if(WL.length<=5)return;WL.shift()}}}
+function hsh(t){let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+function wallRender(){const w=$("#wall");if(!w)return;w.textContent="";const W=innerWidth,H=innerHeight,base=W<600?90:130,span=W<600?60:90;
+  WL.forEach((x,i)=>{const h=hsh(x.id),r1=(h%1000)/1000,r2=((h>>10)%1000)/1000,r3=((h>>20)%1000)/1000,gx=(i*0.6180339+r1*0.25)%1,gy=(i*0.4142136+r2*0.25)%1,sz=base+r3*span;
+    const im=document.createElement("img");im.src=x.d;im.style.cssText="width:"+sz+"px;left:"+(gx*(W-sz*0.6)-sz*0.2)+"px;top:"+(gy*(H-sz*0.6)-sz*0.2)+"px;transform:rotate("+((r3-.5)*30)+"deg)";w.appendChild(im)})}
+function wallSync(){fetch("/wall.json").then(r=>r.json()).then(async ids=>{const have=new Set(WL.map(x=>x.id)),sids=new Set(ids.map(x=>x.id));
+  for(const x of ids){if(have.has(x.id))continue;try{const bl=await fetch("/wall/"+x.id+".jpg").then(r=>r.blob()),d=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(bl)});WL.push({id:x.id,t:x.t,d})}catch(e){}}
+  for(const x of WL){if(!sids.has(x.id))fetch("/wall",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:x.id,t:x.t,d:x.d})}).catch(()=>{})}
+  WL.sort((a,b)=>a.t-b.t);WL=WL.slice(-60);wallSave();wallRender()}).catch(()=>{})}
+function wallAdd(k){const e=gal[k];if(!e||!e.img)return;const im=new Image();im.onload=()=>{
+  const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height).data;
+  let x0=c.width,y0=c.height,x1=-1,y1=-1;for(let y=0;y<c.height;y++)for(let xx=0;xx<c.width;xx++){const i=(y*c.width+xx)*4;if(d[i]<235||d[i+1]<235||d[i+2]<235){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(y<y0)y0=y;if(y>y1)y1=y}}
+  if(x1<0||x1-x0<20||y1-y0<20)return;const pad=10;x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(c.width-1,x1+pad);y1=Math.min(c.height-1,y1+pad);
+  const w=x1-x0+1,h=y1-y0+1,sc=Math.min(1,360/Math.max(w,h)),o=document.createElement("canvas");o.width=Math.round(w*sc);o.height=Math.round(h*sc);o.getContext("2d").drawImage(c,x0,y0,w,h,0,0,o.width,o.height);
+  const du=o.toDataURL("image/jpeg",.78);if(du.length>140000)return;const id=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+  fetch("/wall",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,t:Date.now(),d:du})}).then(()=>{if(room)room.emit("wall");wallSync()}).catch(()=>{})};im.src=e.img}
 let RK={score:[],streak:[],epoch:0};
 function rkMergeL(a,b){const m=new Map();[...(a||[]),...(b||[])].forEach(x=>{if(!x||typeof x.n!=="string"||!(x.v>=0))return;if(!m.has(x.n)||m.get(x.n).v<x.v)m.set(x.n,x)});return [...m.values()].sort((p,q)=>q.v-p.v).slice(0,5)}
 function rkLoad(){try{const j=JSON.parse(localStorage.getItem("oek-rank")||"{}");RK.score=rkMergeL(j.score,[]);RK.streak=rkMergeL(j.streak,[]);RK.epoch=j.epoch|0}catch(e){}}
@@ -194,7 +213,7 @@ function rkSync(post){fetch(post?"/rank":"/rank.json",post?{method:"POST",header
 function rkPost(d){fetch("/rank",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({epoch:RK.epoch|0},d))}).then(r=>r.json()).then(j=>{rkApply(j);if(room)room.emit("rank")}).catch(()=>{})}
 function rkTable(list,unit){const t=document.createElement("div");
   for(let i=0;i<5;i++){const x=list[i],r=document.createElement("div");r.className="rkr";const no=document.createElement("b");no.textContent=(i+1)+"位";r.appendChild(no);
-    if(x){const av=document.createElement("span");av.className="rka";if(x.av){const im=document.createElement("img");im.src="/av"+x.av+".jpg";im.onerror=()=>im.remove();av.appendChild(im)}
+    if(x){const av=document.createElement("span");av.className="rka";if(x.av){const im=document.createElement("img");im.src="/av"+x.av+".jpg"+"?v=3";im.onerror=()=>im.remove();av.appendChild(im)}
       const nm=document.createElement("span");nm.className="rkn";nm.textContent=x.n;const v=document.createElement("span");v.className="rkv";v.textContent=Number(x.v).toLocaleString()+unit;r.append(av,nm,v)}
     else{const e=document.createElement("span");e.className="rkn";e.style.opacity=".4";e.textContent="---";r.appendChild(e)}t.appendChild(r)}return t}
 function rkFill(el){el.textContent="";
@@ -247,7 +266,7 @@ function jackpot(n){const f=$("#fx");$("#fxn").textContent=n;f.classList.add("on
   setTimeout(()=>f.classList.remove("on"),2600)}
 
 // ロビー
-(function(){const g=$("#avs");for(let i=1;i<=16;i++){const im=document.createElement("img");im.src="/av"+i+".jpg";im.onclick=()=>{myAv=i;g.querySelectorAll("img").forEach((e,k)=>e.classList.toggle("on",k+1===i))};if(i===myAv)im.className="on";g.appendChild(im)}})();
+(function(){const g=$("#avs");for(let i=1;i<=16;i++){const im=document.createElement("img");im.src="/av"+i+".jpg"+"?v=3";im.onclick=()=>{myAv=i;g.querySelectorAll("img").forEach((e,k)=>e.classList.toggle("on",k+1===i))};if(i===myAv)im.className="on";g.appendChild(im)}})();
 const h=location.hash.slice(1).toLowerCase().replace(/[^a-z0-9]/g,"");
 $("#cd").value=h||Math.random().toString(36).slice(2,6);
 try{$("#nm").value=localStorage.getItem("oek-nm")||""}catch(e){}
@@ -313,6 +332,7 @@ function wire(){
   room.on("newhost",m=>{if(!fh(m))return;const d=m.data||{};if(d.to!==me)return;becomeHost();Object.assign(H,{sc:d.sc||{},pool:d.pool||[],only:!!d.only,time:d.time||180000,mode:d.mode||"n",noP:!!d.noP,noL:!!d.noL,test:!!d.test});$("#tr").value=Math.round(H.time/1000);$("#tv").textContent=Math.round(H.time/1000);room.emit("hostack");bc();addChat({sys:"🔑 あなたがオーナーになりました。"})});
   room.on("cutin",m=>{if(fh(m)&&m.data)showCutin(String(m.data.f||""))});
   room.on("rank",m=>{if(!m.sameTab)rkSync(false)});
+  room.on("wall",m=>{if(!m.sameTab)wallSync()});
   room.on("hostack",m=>{if(xfer&&m.peer===xfer){xfer=null;room.presence({host:false})}});
   room.on("react",m=>{const e=m.data&&m.data.e;if(!RX.includes(e))return;const d=document.createElement("div");d.className="rxe";d.textContent=e;d.style.left=(5+Math.random()*85)+"%";$("#stage").appendChild(d);se("pop");setTimeout(()=>d.remove(),2300)});
   room.on("extra",m=>{if(fh(m))playExtra()});
@@ -348,6 +368,7 @@ function extraTime(){if(H.ph!=="draw")return;H.ext=true;clearTimeout(H.tm);H.end
 function toLobby(){clearTimeout(H.fxT);H.rush=false;H.ph="lobby";H.dr=null;H.drs=null;H.cor=[];H.ag=-1;room.emit("clear");bc()}
 function finishVote(){if(H.ph!=="end")return;clearTimeout(H.tm);H.ph="win";H.rv=true;H.end=Date.now()+8000;H.ag=-1;
   const cnt={};Object.values(H.vt).forEach(k=>cnt[k]=(cnt[k]||0)+1);const n=room.peers().length;
+  if(!H.test){const best=Math.max(0,...Object.values(cnt));if(best>0)Object.keys(cnt).filter(k=>cnt[k]===best).slice(0,3).forEach(k=>wallAdd(+k))}
   for(let k=0;k<7;k++){const o=n-(H.dw[k]||[]).length;if(o>=2&&cnt[k]===o){H.ag=k;break}}
   bc();H.tm=setTimeout(()=>{if(H.ag>=0){H.ph="allgood";H.end=Date.now()+33000;bc();H.tm=setTimeout(toLobby,33000)}else toLobby()},8000)}
 const CRD={"1": 149.08, "2": 34.64, "3": 48.69, "4": 91.0, "5": 36.62, "6": 14.81, "7": 16.0, "8": 44.21, "9": 6.12, "10": 5.21, "11": 8.12, "12": 3.17, "13": 1.92, "14": 33.3, "15": 17.42, "16": 12.46, "17": 36.64, "18": 10.89, "19": 8.33, "20": 10.27};
@@ -474,7 +495,7 @@ function render(){if(!room)return;
   const sc=$("#pls");const ents=S?Object.entries(S.sc).filter(([p])=>!S.on||S.on.includes(p)):[];const mx=Math.max(0,...ents.map(e=>e[1].s));
   const ck=JSON.stringify([ents.map(([p,x])=>[p,x.n,x.s,x.av]),S&&S.ph,S&&(S.drs||S.dr),S&&S.cor,S&&S.of,S&&S.on,S&&S.ow,S&&S.sk,me,mx]);if(ck!==cardKey){cardKey=ck;sc.textContent="";
   ents.forEach(([p,x])=>{const r=document.createElement("div");r.className="pc"+(p===me?" me":"")+(S.ph==="draw"&&isDr(p)?" dr":"")+(S.cor&&S.cor.includes(p)?" ok":"")+(S.of&&S.of.includes(p)?" off":"");
-    const av=document.createElement("div");av.className="av";const fb=AV[(parseInt(p.replace(/\D/g,""))||0)%AV.length];if(x.av){const im=document.createElement("img");im.src="/av"+x.av+".jpg";im.onerror=()=>{im.remove();av.textContent=fb};av.appendChild(im)}else av.textContent=fb;
+    const av=document.createElement("div");av.className="av";const fb=AV[(parseInt(p.replace(/\D/g,""))||0)%AV.length];if(x.av){const im=document.createElement("img");im.src="/av"+x.av+".jpg"+"?v=3";im.onerror=()=>{im.remove();av.textContent=fb};av.appendChild(im)}else av.textContent=fb;
     const nm=document.createElement("div");nm.className="nm";nm.textContent=(S.ph==="end"&&x.s===mx&&mx>0?"👑":"")+x.n+(S.on&&!S.on.includes(p)?"（退出）":(S.of&&S.of.includes(p)?"（離席中）":""));
     const pt=document.createElement("div");pt.className="pt";pt.textContent=x.s+(S.md==="cr"?"円":"点");r.append(av,nm,pt);
     if(S.ow===p){const o=document.createElement("div");o.className="pt";o.style.cssText="font-size:9px;background:#ffd54a;margin-top:2px";o.textContent="🔑オーナー";r.appendChild(o)}
@@ -639,10 +660,13 @@ $("#rkb").onclick=()=>{rkRender();rkSync(false);$("#rkov").hidden=false};
 $("#rkx").onclick=()=>{$("#rkov").hidden=true};
 $("#rkov").addEventListener("click",e=>{if(e.target.id==="rkov")$("#rkov").hidden=true});
 rkLoad();rkRender();rkSync(true);
+wallLoad();wallRender();wallSync();let wrT=0;addEventListener("resize",()=>{clearTimeout(wrT);wrT=setTimeout(wallRender,250)});
 </script></body></html>
 `;
 const fs=require("fs"),path=require("path");
 const BF=path.join(__dirname,"blackout.mp3");
+const WF=path.join(__dirname,"wall.json");let WALL=[];
+try{WALL=JSON.parse(fs.readFileSync(WF,"utf8")).filter(x=>x&&/^[a-z0-9]{6,20}$/.test(x.id)&&typeof x.d==="string"&&x.d.startsWith("data:image/jpeg;base64,")&&x.d.length<140000).slice(-100)}catch(e){}
 const RF=path.join(__dirname,"rank.json");const RANK_EPOCH=2;let RANK={score:[],streak:[],epoch:RANK_EPOCH};
 function rkClean(a){return (Array.isArray(a)?a:[]).filter(x=>x&&typeof x.n==="string"&&Number.isFinite(+x.v)).slice(0,20).map(x=>({n:x.n.slice(0,12),av:Math.max(0,Math.min(16,Math.floor(+x.av||0))),v:Math.min(1e9,Math.max(0,Math.floor(+x.v))),t:Math.floor(+x.t||0)}))}
 function rkMerge(a,b){const m=new Map();[...a,...b].forEach(x=>{if(!m.has(x.n)||m.get(x.n).v<x.v)m.set(x.n,x)});return [...m.values()].sort((p,q)=>q.v-p.v).slice(0,5)}
@@ -650,6 +674,10 @@ try{const j=JSON.parse(fs.readFileSync(RF,"utf8"));if((j.epoch|0)===RANK_EPOCH)R
 const server=http.createServer((q,r)=>{
   if(q.url.split("?")[0]==="/blackout.mp3"){if(!fs.existsSync(BF)){r.writeHead(404);return r.end()}const b=fs.readFileSync(BF);r.writeHead(200,{"Content-Type":"audio/mpeg","Content-Length":b.length});return r.end(b)}
   const pu=q.url.split("?")[0];
+  if(pu==="/wall.json"){r.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});return r.end(JSON.stringify(WALL.map(x=>({id:x.id,t:x.t}))))}
+  const wm=/^\/wall\/([a-z0-9]{6,20})\.jpg$/.exec(pu);
+  if(wm){const x=WALL.find(y=>y.id===wm[1]);if(!x){r.writeHead(404);return r.end()}const bf=Buffer.from(x.d.split(",")[1],"base64");r.writeHead(200,{"Content-Type":"image/jpeg","Content-Length":bf.length,"Cache-Control":"max-age=31536000, immutable"});return r.end(bf)}
+  if(pu==="/wall"&&q.method==="POST"){let bd="";q.on("data",c=>{bd+=c;if(bd.length>200000)q.destroy()});q.on("end",()=>{try{const j=JSON.parse(bd);if(/^[a-z0-9]{6,20}$/.test(j.id)&&typeof j.d==="string"&&j.d.startsWith("data:image/jpeg;base64,")&&j.d.length<140000&&!WALL.some(y=>y.id===j.id)){WALL.push({id:j.id,t:Math.floor(+j.t||Date.now()),d:j.d});WALL.sort((p,q2)=>p.t-q2.t);WALL=WALL.slice(-100);try{fs.writeFileSync(WF,JSON.stringify(WALL))}catch(e){}}}catch(e){}r.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});r.end("{\"ok\":true}")});return}
   if(pu==="/rank.json"){r.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});return r.end(JSON.stringify(RANK))}
   if(pu==="/rank"&&q.method==="POST"){let b="";q.on("data",c=>{b+=c;if(b.length>8000)q.destroy()});q.on("end",()=>{try{const j=JSON.parse(b);if((j.epoch|0)===RANK_EPOCH){RANK.score=rkMerge(RANK.score,rkClean(j.score));RANK.streak=rkMerge(RANK.streak,rkClean(j.streak));try{fs.writeFileSync(RF,JSON.stringify(RANK))}catch(e){}}}catch(e){}r.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});r.end(JSON.stringify(RANK))});return}if(/^\/(bgm[123]\.mp3|extra\.mp4|words\.txt|allgood\.mp4|start\.mp3|ogp\.jpg|myturn\.mp3|cr(0[1-9]|1[0-9])\.mp4|cr20\.mp3|ci[1-8]\.(?:jpg|png|gif))$/.test(pu)){const f=path.join(__dirname,pu.slice(1));
     if(!fs.existsSync(f)){r.writeHead(404);return r.end()}
@@ -657,7 +685,7 @@ const server=http.createServer((q,r)=>{
     if(m){const st=m[1]?+m[1]:0,en=m[2]?Math.min(+m[2],b.length-1):b.length-1;
       r.writeHead(206,{"Content-Type":ct,"Accept-Ranges":"bytes","Content-Range":"bytes "+st+"-"+en+"/"+b.length,"Content-Length":en-st+1});return r.end(b.slice(st,en+1))}
     r.writeHead(200,{"Content-Type":ct,"Accept-Ranges":"bytes","Content-Length":b.length});return r.end(b)}
-  if(/^\/av([1-9]|1[0-6])\.jpg$/.test(pu)){const f=path.join(__dirname,pu.slice(1));if(!fs.existsSync(f)){r.writeHead(404);return r.end()}const b=fs.readFileSync(f);r.writeHead(200,{"Content-Type":"image/jpeg","Content-Length":b.length,"Cache-Control":"max-age=86400"});return r.end(b)}
+  if(/^\/av([1-9]|1[0-6])\.jpg$/.test(pu)){const f=path.join(__dirname,pu.slice(1));if(!fs.existsSync(f)){r.writeHead(404);return r.end()}const b=fs.readFileSync(f);r.writeHead(200,{"Content-Type":"image/jpeg","Content-Length":b.length,"Cache-Control":"max-age=300"});return r.end(b)}
   const origin=String(q.headers["x-forwarded-proto"]||"http").split(",")[0].trim()+"://"+String(q.headers.host||"localhost");
   r.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});r.end(HTML.split("__ORIGIN__").join(origin))});
 const wss=new WebSocketServer({server});
