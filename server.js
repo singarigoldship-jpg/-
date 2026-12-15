@@ -156,6 +156,15 @@ body.horror .sl input.nm2{background:#0e0b10;color:#eee;border-color:#5a1a24}
 body.horror #wall img{filter:invert(1);mix-blend-mode:screen;opacity:.16}
 body.horror .sub{color:#cdb8b8}
 body.horror #rkov{background:#000c}
+#ito{position:fixed;inset:0;z-index:14;display:flex;flex-direction:column;background:linear-gradient(160deg,#cdeeb8,#9ad8a8 60%,#7cc7b0);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));gap:6px}
+#itob{flex:1;overflow-y:auto;min-height:0}#itob .card{margin:6px 0}#itob>button{margin-top:6px}
+#itoc{flex:0 0 auto}#itol{height:72px;overflow-y:auto;font-size:13px;line-height:1.4;background:#fffdf6;border:3px solid #d9a15f;border-radius:12px;padding:4px 8px;margin-bottom:4px}
+.itr{display:flex;align-items:center;gap:6px;background:#fff;border:3px solid #d9a15f;border-radius:12px;padding:6px 8px;margin:5px 0}
+.itr.me{border-color:#e0666f}.itr.bad{background:#ffd9d9;border-color:#e53935}
+.itr .nu{font-family:var(--ui);font-size:20px;min-width:46px;text-align:center;color:#e0666f}
+.itr .tx{flex:1;min-width:0;word-break:break-all;font-weight:700}.itr .tx small{display:block;opacity:.7;font-size:11px;font-weight:400}
+.itr button{flex:0 0 auto;padding:4px 10px;font-size:14px;box-shadow:0 3px 0 #d96b82}
+body.horror #ito{background:linear-gradient(160deg,#120a0e,#1b0a10 60%,#0a0608)}body.horror .itr{background:#1a151c;border-color:#5a1a24}body.horror .itr.bad{background:#3a1018}body.horror #itol{background:#17131a;border-color:#5a1a24}
 </style></head><body>
 <div id="wall"></div><div id="app"><h1>🌳 お絵描きの林 🎨</h1>
 <div id="lobby" class="card">
@@ -171,7 +180,7 @@ body.horror #rkov{background:#000c}
 <div class="row"><input id="aw" placeholder="例：ぞう、ロケット" style="margin:0"><button id="ab" style="flex:0 0 auto">追加</button></div>
 <div class="sub" id="pc"></div>
 <label id="ol" class="sub" hidden><input type="checkbox" id="oc" style="width:auto;margin:6px 4px 0 0">追加したお題だけで遊ぶ</label>
-<label id="mdl" class="sub" hidden style="display:block;margin-top:6px">モード <select id="md" class="tb"><option value="n">通常</option><option value="cr">🎰 CRおえ林</option></select></label>
+<label id="mdl" class="sub" hidden style="display:block;margin-top:6px">モード <select id="md" class="tb"><option value="n">通常</option><option value="cr">🎰 CRおえ林</option><option value="ito">🃏 ito（数字カード）</option></select></label>
 <label id="gnl" class="sub" hidden style="display:block;margin-top:6px">お題のジャンル： <label style="display:inline"><input type="checkbox" id="gp" checked style="width:auto;margin:0 3px">人物</label> <label style="display:inline"><input type="checkbox" id="gl" checked style="width:auto;margin:0 3px">場所</label></label>
 <label id="tsl" class="sub" hidden style="display:block;margin-top:6px"><input type="checkbox" id="ts" style="width:auto;margin:0 4px 0 0">🧪 テストモード（ランキングに載りません）</label>
 <label id="stl" class="sub" hidden style="display:block;margin-top:6px"><input type="checkbox" id="stm" style="width:auto;margin:0 4px 0 0">📺 配信モード（ホラー調の見た目・60秒カットインを簡易画像に）</label>
@@ -187,6 +196,7 @@ body.horror #rkov{background:#000c}
 <div class="pal" id="pal"></div>
 <div class="tl" id="tl"></div>
 <div class="sl">太さ<input type="range" id="rw" min="0" max="1000" step="1" value="264"><input type="number" id="rwn" class="nm2" min="0.5" max="300" step="0.5" value="6">濃さ<input type="range" id="ra" min="10" max="100" value="100"><input type="number" id="ran" class="nm2" min="10" max="100" step="1" value="100">%</div></div><div id="dock"><div id="pls"></div></div></div></div>
+<div id="ito" hidden><div id="itob"></div><div id="itoc"><div id="itol"></div><div class="row"><input id="itoi" maxlength="40" placeholder="チャット（話し合い用）" style="margin:0"><button id="itos" style="flex:0 0 auto">送信</button></div></div></div>
 <div id="crfx" hidden></div><div id="rkov" hidden><div class="rkcard"><div class="rkbody"></div><button id="rkx" style="width:100%;margin-top:10px">閉じる</button></div></div><div id="cdn"></div><div id="ag" hidden></div><div id="fin" hidden></div><div id="bo"></div><div id="fx"><b>🎉大当たり！🎉<br><span id="fxn"></span></b></div>
 <script>
 const TIME=180000,AV=["🐱","🐶","🐰","🐻","🦊","🐼","🐸","🐧","🐯","🐵"];
@@ -361,7 +371,7 @@ function wire(){
     if(isHost&&c.joined.length)bc();
     if(ready&&!hostPeer&&!isHost&&ps.length&&ps[0].peer===me)becomeHost();render()});
   const fh=m=>m.peer===hostPeer;
-  room.on("state",m=>{if(!fh(m)){if(m.data&&m.data.ow===m.peer&&!isHost)hostPeer=m.peer;else return}S=m.data;S.t0=Date.now();if(S.ph!=="draw")myWord=null;render()});
+  room.on("state",m=>{if(!fh(m)){if(m.data&&m.data.ow===m.peer&&!isHost)hostPeer=m.peer;else return}S=m.data;S.t0=Date.now();if(S.ph!=="draw")myWord=null;if(S.ph!=="ito")myIto=[];render()});
   room.on("word",m=>{if(m.data&&m.data.to===me){myWord=m.data.w;render()}});
   room.on("clear",m=>{const u=m.data&&m.data.u;if(u&&m.sameTab)return;if(!(fh(m)||free()||isDr(m.peer)))return;if(u){opAdd({t:"c",id:m.data.id||("c"+(++rc)),owner:m.peer,l:m.data.l||0,u:false});const url=m.data.fx?snapImg():null;clearLayer(m.data.l||0);if(url)slashFx(url)}else{ops=[];opMap={};redo=[];clearCv()}});
   room.on("undo",m=>{if(m.sameTab)return;const o=opMap[m.data&&m.data.id];if(!o||o.owner!==m.peer)return;o.u=true;replay()});
@@ -381,6 +391,13 @@ function wire(){
   room.on("msg",m=>{const t=String((m.data&&m.data.t)||"").slice(0,40);if(!t)return;addChat({n:nameOf(m.peer),t,c:/^#[0-9a-f]{6}$/i.test((m.data||{}).c)?m.data.c:"#000000",z:Math.max(12,Math.min(48,+(m.data||{}).z||18))})});
   room.on("vote",m=>{if(!isHost||H.ph!=="end"||H.rv)return;const k=m.data&&+m.data.k;if(!(k>=0&&k<7)||(H.dw[k]||[]).includes(m.peer))return;H.vt[m.peer]=k;const ps=room.peers().map(p=>p.peer);if(ps.every(p=>p in H.vt))finishVote();else bc()});
   room.on("addw",m=>{if(isHost)addWords(m.data&&m.data.t)});
+  room.on("itonum",m=>{if(fh(m)&&m.data&&m.data.to===me){myIto=Array.isArray(m.data.c)?m.data.c:[];render()}});
+  room.on("itohint",m=>{if(!isHost||H.ph!=="ito"||!H.ito)return;const I=H.ito,k=+(m.data&&m.data.id),t=String((m.data&&m.data.t)||"").trim().slice(0,30),c=I.cards[k];
+    if(!c||c.o!==m.peer||!t||(I.st!=="talk"&&I.st!=="place"))return;c.h=t;if(I.st==="talk"){if(!I.board.includes(k))I.board.push(k);const here=itoHere();if(I.cards.every(x=>x.h||!here.has(x.o))){itoPlace();return}}else I.rd={};bc()});
+  room.on("itomove",m=>{if(!isHost||H.ph!=="ito"||!H.ito||H.ito.st!=="place")return;const I=H.ito,k=+(m.data&&m.data.id),d=(m.data&&+m.data.d)<0?-1:1,i=I.board.indexOf(k),j=i+d;
+    if(i<0||j<0||j>=I.board.length)return;const t=I.board[i];I.board[i]=I.board[j];I.board[j]=t;I.rd={};bc()});
+  room.on("itoready",m=>{if(!isHost||H.ph!=="ito"||!H.ito||H.ito.st!=="place")return;const I=H.ito;if(!I.cards.some(c=>c.o===m.peer))return;I.rd[m.peer]=!I.rd[m.peer];
+    const here=itoHere(),ps=[...new Set(I.cards.map(c=>c.o))].filter(p=>here.has(p));if(ps.length&&ps.every(p=>I.rd[p]))itoReveal();else bc()});
   room.on("only",m=>{if(fh(m)){}});
   setInterval(tick,250)}
 
@@ -389,8 +406,8 @@ const nameOf=p=>{const x=room.peers().find(q=>q.peer===p);return x?x.presence.na
 function addWords(t){String(t||"").split(/[,、\n]/).map(s=>s.trim().slice(0,12)).filter(Boolean).forEach(w=>{if(H.pool.length<100&&!H.pool.includes(w))H.pool.push(w)});bc()}
 function bc(){if(!isHost)return;
   room.peers().forEach(p=>{const av=Math.max(0,Math.min(16,+p.presence.av||0));if(!H.sc[p.peer])H.sc[p.peer]={n:p.presence.name||"?",s:0,av};else{H.sc[p.peer].n=p.presence.name||H.sc[p.peer].n;H.sc[p.peer].av=av||H.sc[p.peer].av}});
-  room.emit("state",{ph:H.ph,dr:H.dr||null,drs:H.drs||null,ow:me,md:H.mode||"n",np:H.noP?1:0,nl:H.noL?1:0,ts:H.test?1:0,sm:H.stream?1:0,rush:H.rush?1:0,streak:H.streak||0,gn:H.gn||0,fx:H.ph==="fx"?H.fx:null,rr:H.rerolled?1:0,sk:room.peers().filter(p=>p.presence.skip).map(p=>p.peer),rare:H.isRare?1:0,tid:H.tid||0,ag:H.ag==null?-1:H.ag,len:H.len||0,fc:H.fc||"",rem:Math.max(0,H.end-Date.now()),sc:H.sc,cor:H.cor,rd:H.idx+1,tot:7,w:H.ph==="draw"?null:(H.word||null),on:room.peers().map(p=>p.peer),pc:H.pool.length,oc:H.only,vt:H.vt,rv:H.rv,x:H.ext?1:0,tt:H.time,of:room.peers().filter(p=>p.off).map(p=>p.peer)})}
-function beat(){if(H.ph==="draw"){if(!(H.drs||[H.dr]).some(d=>room.peers().some(p=>p.peer===d)))endTurn();else (H.drs||[H.dr]).forEach(d=>room.emit("word",{to:d,w:H.word}))}bc()}
+  room.emit("state",{ph:H.ph,dr:H.dr||null,drs:H.drs||null,ow:me,md:H.mode||"n",ito:(H.ph==="ito"&&H.ito)?itoPub():null,np:H.noP?1:0,nl:H.noL?1:0,ts:H.test?1:0,sm:H.stream?1:0,rush:H.rush?1:0,streak:H.streak||0,gn:H.gn||0,fx:H.ph==="fx"?H.fx:null,rr:H.rerolled?1:0,sk:room.peers().filter(p=>p.presence.skip).map(p=>p.peer),rare:H.isRare?1:0,tid:H.tid||0,ag:H.ag==null?-1:H.ag,len:H.len||0,fc:H.fc||"",rem:Math.max(0,H.end-Date.now()),sc:H.sc,cor:H.cor,rd:H.idx+1,tot:7,w:H.ph==="draw"?null:(H.word||null),on:room.peers().map(p=>p.peer),pc:H.pool.length,oc:H.only,vt:H.vt,rv:H.rv,x:H.ext?1:0,tt:H.time,of:room.peers().filter(p=>p.off).map(p=>p.peer)})}
+function beat(){if(H.ph==="draw"){if(!(H.drs||[H.dr]).some(d=>room.peers().some(p=>p.peer===d)))endTurn();else (H.drs||[H.dr]).forEach(d=>room.emit("word",{to:d,w:H.word}))}else if(H.ph==="ito"&&H.ito&&H.ito.st!=="fin")itoSend();bc()}
 function startGame(){H.order=room.peers().map(p=>p.peer).sort();H.idx=-1;H.vt={};H.rv=false;H.dw=[];H.done=[];H.cnt={};H.lastDr=null;H.rush=false;H.streak=0;H.gn=(H.gn||0)+1;clearTimeout(H.fxT);Object.values(H.sc).forEach(x=>x.s=0);nextTurn()}
 function pickWord(){let ws=H.words||WORDS;if(H.noP||H.noL)ws=ws.filter(x=>!(H.noP&&x.g==="P")&&!(H.noL&&x.g==="L"));let pl=H.only&&H.pool.length?H.pool.map(w=>[w]):H.pool.map(w=>[w]).concat(ws);if(!pl.length)pl=WORDS;const v=pl[Math.floor(Math.random()*pl.length)];H.isRare=!!v.rare;const kn=v.find(x=>/^[ぁ-ゖー・ゔ]+$/.test(x))||v[0];H.v=v.map(N);H.word=v[0];H.len=N(kn).length;H.fc=kn[0];return v}
 function nextTurn(){clearTimeout(H.tm);
@@ -445,11 +462,83 @@ function onGuess(m){if(H.ph!=="draw"||(H.drs||[H.dr]).includes(m.peer)||H.cor.in
     endTurn()}
   else room.emit("chat",{n,t,c:/^#[0-9a-f]{6}$/i.test((m.data||{}).c)?m.data.c:"#000000",z:Math.max(12,Math.min(48,+(m.data||{}).z||18))})}
 
+// ===== itoモード =====
+const ITO_TH="動物の大きさ,食べ物の辛さ,乗り物の速さ,職業の大変さ,お店の入りやすさ,キャラクターの強さ,もらってうれしいプレゼントの値段,生き物の怖さ,スポーツの激しさ,場所の暑さ,お菓子の甘さ,道具の便利さ,昔の物のなつかしさ,魔法の威力,宝物の価値,音のうるささ,ゲームの難しさ,学校のめんどうくささ,冬に食べたい度,夜の怖さ,遊園地の乗り物の怖さ,ごはんのおかずの強さ,休日にやりたい度,ひとりでやるのが恥ずかしい度,においの強さ,ふわふわ度,かたさ,重さ,明るさ,有名さ,持っていくと便利な度,ワクワク度,眠くなる度,運動神経がいる度,頭を使う度".split(",");
+const itoHere=()=>new Set(room.peers().map(p=>p.peer));
+function itoSend(){const I=H.ito;if(!I||!I.cards)return;I.ps.forEach(p=>room.emit("itonum",{to:p,c:I.cards.map((c,k)=>c.o===p?{id:k,n:c.n}:null).filter(x=>x)}))}
+function itoPub(){const I=H.ito,sh={};I.board.slice(0,I.shown).forEach(k=>{sh[k]=I.cards[k].n});
+  return{st:I.st,lv:I.lv,max:I.max,lives:I.lives,clr:I.clr,th:I.th,cards:I.cards.map(c=>({o:c.o,h:c.h})),board:I.board,rd:I.rd,sh:I.shown,nums:sh,res:I.res,last:!!I.last,win:!!I.win}}
+function itoStart(){const ps=room.peers().map(p=>p.peer);if(ps.length<2)return;clearTimeout(H.itT);clearTimeout(H.tm);H.gn=(H.gn||0)+1;
+  H.ito={lv:0,lives:3,max:3,clr:0,used:[]};Object.values(H.sc).forEach(x=>{x.s=0});itoRound()}
+function itoRound(){const I=H.ito;clearTimeout(H.itT);const ps=room.peers().map(p=>p.peer).sort();
+  if(ps.length<2){H.ito=null;toLobby();return}
+  I.lv++;I.ps=ps;if(I.used.length>=ITO_TH.length)I.used=[];
+  let th;do{th=ITO_TH[Math.floor(Math.random()*ITO_TH.length)]}while(I.used.includes(th));I.used.push(th);I.th=th;
+  const nums=[];for(let i=1;i<=100;i++)nums.push(i);
+  for(let i=nums.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=nums[i];nums[i]=nums[j];nums[j]=t}
+  I.cards=[];ps.forEach(p=>{for(let i=0;i<I.lv;i++)I.cards.push({o:p,n:nums.pop(),h:""})});
+  I.st="talk";I.board=[];I.rd={};I.shown=0;I.res=null;I.last=false;I.win=false;
+  H.ph="ito";H.dr=null;H.drs=null;H.cor=[];H.rv=false;H.end=Date.now()+600000;itoSend();bc()}
+function itoPlace(){const I=H.ito;if(!I||I.st!=="talk")return;I.cards.forEach((c,k)=>{if(!I.board.includes(k))I.board.push(k)});I.st="place";I.rd={};bc()}
+function itoReveal(){const I=H.ito;if(!I||I.st!=="place")return;I.st="rev";I.shown=0;I.rd={};clearTimeout(H.itT);bc();
+  const step=()=>{if(H.ph!=="ito"||H.ito!==I||I.st!=="rev")return;I.shown++;if(I.shown>=I.board.length){itoResult();return}bc();H.itT=setTimeout(step,1300)};
+  H.itT=setTimeout(step,900)}
+function itoResult(){const I=H.ito,b=I.board;const ok=b.every((k,i)=>i===0||I.cards[b[i-1]].n<I.cards[k].n);
+  I.res=ok?"ok":"ng";if(ok)I.clr++;else I.lives--;Object.values(H.sc).forEach(x=>{x.s=I.clr});
+  I.st="res";I.last=I.lives<=0||I.lv>=I.max;I.win=I.last&&I.lives>0;H.end=Date.now()+15000;bc();H.itT=setTimeout(itoNext,15000)}
+function itoNext(){const I=H.ito;if(!I||H.ph!=="ito")return;clearTimeout(H.itT);
+  if(I.st==="res"){if(I.last){I.st="fin";H.end=Date.now()+20000;bc();H.itT=setTimeout(itoNext,20000)}else itoRound()}
+  else if(I.st==="fin"){H.ito=null;toLobby()}}
+function itoForce(){const I=H.ito;if(!isHost||!I)return;if(I.st==="talk")itoPlace();else if(I.st==="place")itoReveal()}
+
+// itoモード 表示
+let myIto=[],itoK="",itoSig="",itoSh=-1;
+function buildIto(){const f=$("#ito"),I=S&&S.ph==="ito"&&S.ito;
+  if(!I){if(!f.hidden){f.hidden=true;$("#itob").textContent="";$("#itol").textContent="";itoK="";itoSig="";itoSh=-1}return}
+  f.hidden=false;
+  const sig=I.lv+I.st;if(sig!==itoSig){itoSig=sig;se(I.st==="talk"?"start":I.st==="res"?(I.res==="ok"?"win":"reveal"):I.st==="fin"?(I.win?"win":"reveal"):"turn")}
+  if(I.st!=="rev")itoSh=-1;else if(I.sh!==itoSh){itoSh=I.sh;se("like")}
+  const key=JSON.stringify([I,myIto,me]);if(key===itoK)return;itoK=key;
+  const b=$("#itob"),keep={},ae=document.activeElement,fk=ae&&ae.dataset?ae.dataset.k:null;
+  b.querySelectorAll("input[data-k]").forEach(i=>{keep[i.dataset.k]=i.value});b.textContent="";
+  const nm=p=>(S.sc[p]||{}).n||"?",mine=k=>I.cards[k].o===me,mc=k=>myIto.find(x=>x.id===k);
+  b.appendChild(mk("ft","🃏 itoモード　Lv."+I.lv+"/"+I.max+"　"+"❤️".repeat(Math.max(0,I.lives))+"🖤".repeat(Math.max(0,3-I.lives))+"　クリア "+I.clr));
+  const th=mk("card");th.style.textAlign="center";const t2=mk("","");t2.style.cssText="font-family:var(--ui);font-size:22px;margin:4px 0";t2.textContent=I.th;
+  th.append(mk("sub","今回のテーマ"),t2,mk("sub","数字が大きいほど「"+I.th+"」の度合いが高い、として数字を言わずに例えよう！"));b.appendChild(th);
+  const my=myIto.filter(c=>I.cards[c.id]);
+  if((I.st==="talk"||I.st==="place")&&my.length){const box=mk("card");box.appendChild(mk("sub","あなたのカード（ほかの人には見えないよ）"));
+    my.forEach(c=>{const row=mk("row");row.style.margin="4px 0";const n=mk("");n.style.cssText="font-family:var(--ui);font-size:34px;color:#e0666f;flex:0 0 64px;text-align:center";n.textContent=c.n;
+      const inp=document.createElement("input");inp.dataset.k="h"+c.id;inp.maxLength=30;inp.placeholder="例え（数字は禁止）";inp.style.margin="0";inp.value=keep["h"+c.id]!=null?keep["h"+c.id]:(I.cards[c.id].h||"");
+      const ok=document.createElement("button");ok.textContent="決定";ok.style.flex="0 0 auto";
+      const send=()=>{const t=inp.value.trim();if(t){se("like");room.emit("itohint",{id:c.id,t})}};ok.onclick=send;inp.addEventListener("keydown",e=>{if(e.key==="Enter")send()});
+      row.append(n,inp,ok);box.appendChild(row)});b.appendChild(box)}
+  if(I.st==="talk"){const l=mk("card");l.appendChild(mk("sub","みんなのヒント（"+I.cards.filter(c=>c.h).length+"/"+I.cards.length+"）　全員そろうと並べかえに進むよ"));
+    I.cards.forEach(c=>{const r=mk("itr"+(c.o===me?" me":"")),tx=mk("tx"),sm=document.createElement("small");sm.textContent=nm(c.o);tx.append(sm,document.createTextNode(c.h||"考え中…"));r.appendChild(tx);l.appendChild(r)});b.appendChild(l);
+    if(isHost){const g=btn("ヒントを待たずに並べる");g.onclick=()=>itoForce();b.appendChild(g)}}
+  else{const l=mk("card"),hh={place:"上＝小さい(1)　↓　下＝大きい(100)　になるよう、みんなで相談して並べよう（▲▼で誰でも動かせるよ）",rev:"カードをめくっています…"}[I.st];if(hh)l.appendChild(mk("sub",hh));
+    I.board.forEach((k,i)=>{const c=I.cards[k],sh=I.nums[k]!=null,pv=i>0?I.nums[I.board[i-1]]:null,bad=sh&&pv!=null&&pv>=I.nums[k],m1=mc(k);
+      const r=mk("itr"+(mine(k)?" me":"")+(bad?" bad":"")),nu=mk("nu",sh?String(I.nums[k]):(mine(k)&&m1?"("+m1.n+")":"？")),tx=mk("tx"),sm=document.createElement("small");
+      sm.textContent=nm(c.o)+(mine(k)?"（あなた）":"");tx.append(sm,document.createTextNode(c.h||"（ヒントなし）"));r.append(nu,tx);
+      if(I.st==="place"){const u=document.createElement("button"),d=document.createElement("button");u.textContent="▲";d.textContent="▼";u.disabled=i===0;d.disabled=i===I.board.length-1;
+        u.onclick=()=>room.emit("itomove",{id:k,d:-1});d.onclick=()=>room.emit("itomove",{id:k,d:1});r.append(u,d)}
+      l.appendChild(r)});b.appendChild(l)}
+  if(I.st==="place"){const here=itoHere(),ps=[...new Set(I.cards.map(c=>c.o))].filter(p=>here.has(p)),n=ps.filter(p=>I.rd[p]).length;
+    const g=btn(I.rd[me]?"✅ 決定済み（取り消す）　"+n+"/"+ps.length+"人":"これで決定！　"+n+"/"+ps.length+"人");g.onclick=()=>room.emit("itoready");b.appendChild(g);
+    b.appendChild(mk("sub","全員が決定するとカードがめくられるよ。並びを変えると決定はリセットされます。"));
+    if(isHost){const f2=btn("いますぐ公開（オーナー用）");f2.onclick=()=>itoForce();b.appendChild(f2)}}
+  if(I.st==="res"||I.st==="fin"){const r=mk("card");r.style.cssText="text-align:center;font-family:var(--ui);font-size:22px;line-height:1.4";
+    r.textContent=I.st==="fin"?(I.win?"🎉 ゲームクリア！ おめでとう！":"💀 ライフがなくなった… ゲームオーバー"):(I.res==="ok"?"🎉 成功！ ちゃんと並んだよ！":"💥 失敗… ライフ -1");b.appendChild(r);
+    if(isHost){const g=btn(I.st==="fin"?"ロビーにもどる":(I.last?"けっかを見る":"つぎのラウンドへ"));g.onclick=()=>itoNext();b.appendChild(g)}
+    else b.appendChild(mk("sub","オーナーが進めるのを待っているよ（しばらくすると自動で進みます）"))}
+  if(fk){const e=b.querySelector('input[data-k="'+fk+'"]');if(e){e.focus();try{e.setSelectionRange(e.value.length,e.value.length)}catch(x){}}}}
+function itoChat(){const i=$("#itoi"),t=i.value.trim();if(!t)return;i.value="";room.emit("msg",{t,c:"#000000",z:18})}
+$("#itos").onclick=itoChat;$("#itoi").addEventListener("keydown",e=>{if(e.key==="Enter")itoChat()});
+
 // 表示
 function addChat(d){const el=$("#chat"),r=document.createElement("div");
   if(d.ok){r.className="ok";r.textContent="🎉 "+d.n+" が正解！"+(d.w?"　答え： "+d.w:"");flow(d.n+" 正解！！",1);blackout(d.n)}
   else if(d.sys){r.className="sub";r.textContent=d.sys}else{r.textContent=d.n+"： "+d.t;flow(d.t,0,d.c,d.z)}
-  el.appendChild(r);el.scrollTop=el.scrollHeight}
+  el.appendChild(r);el.scrollTop=el.scrollHeight;const il=$("#itol");if(il){il.appendChild(r.cloneNode(true));il.scrollTop=il.scrollHeight}}
 let lastRd="";
 function hintText(){const left=S.x?0:Math.ceil((S.t0+S.rem-Date.now())/1000);
   if(left>60)return "？？？";const a=[...("○".repeat(S.len))];if(left<=20&&a.length)a[0]=S.fc;return a.join("")+"（"+S.len+"もじ）"}
@@ -520,9 +609,9 @@ function buildAg(){const f=$("#ag");
     agRaf=requestAnimationFrame(loop)};loop()}
 function render(){if(!room)return;document.body.classList.toggle("horror",!!(S&&S.sm));
   if(S&&S.ph==="reveal"&&!S.rush&&galKey!==S.rd){galKey=S.rd;galVer++;gal[S.rd-1]={img:snapImg(),w:S.w,dr:S.dr,drs:S.drs||[S.dr],n:(S.drs||[S.dr]).map(p=>(S.sc[p]||{}).n||"?").join("＆")}}
-  buildFin();buildAg();buildCrFx();rareSnd();seCheck();const ps=room.peers();const an=$("#ans");an.hidden=!(S&&S.ph==="reveal");an.textContent="正解："+((S&&S.w)||"");
+  buildFin();buildAg();buildCrFx();buildIto();rareSnd();seCheck();const ps=room.peers();const an=$("#ans");an.hidden=!(S&&S.ph==="reveal");an.textContent="正解："+((S&&S.w)||"");
   const pl=S&&S.ph!=="lobby"&&S.ph!=="end"&&S.ph!=="win"&&S.ph!=="allgood";$("#wait").hidden=pl;$("#hd").hidden=!pl;$("#right").hidden=false;$("#gs").placeholder=free()?"メッセージを入力":"答えを入力";$("#gb").textContent=free()?"送信":"答える";$("#tools").hidden=!(free()||(pl&&isDr(me)&&S.ph==="draw"));const dt=!free()&&!$("#tools").hidden,tlE=$("#tools"),dk=$("#dock"),plE=$("#pls");if(dt){if(tlE.parentNode!==dk)dk.insertBefore(tlE,plE)}else if(tlE.parentNode===dk)dk.parentNode.insertBefore(tlE,dk);plE.classList.toggle("mini",dt);plE.hidden=plsOff;
-  if(!pl){$("#gbox").hidden=false;$("#rx").hidden=true;$("#rr").hidden=true;$("#coopb").hidden=true;$("#tl2").hidden=!isHost;$("#mdl").hidden=!isHost;if(isHost&&H)$("#md").value=H.mode||"n";$("#ttx").textContent=isHost?"":"制限時間： "+(((S&&S.tt)||180000)/1000)+"秒"+(S&&S.md==="cr"?"　🎰モード： CRおえ林":"")+(S&&(S.np||S.nl)?"　ジャンルOFF："+(S.np?"人物 ":"")+(S.nl?"場所":""):"")+(S&&S.ts?"　🧪テストモード（ランキングに載りません）":"")+(S&&S.sm?"　📺配信モード":"");$("#gnl").hidden=!isHost;$("#tsl").hidden=!isHost;if(isHost&&H)$("#ts").checked=!!H.test;$("#stl").hidden=!isHost;if(isHost&&H)$("#stm").checked=!!H.stream;$("#tsb").hidden=true;if(isHost&&H){$("#gp").checked=!H.noP;$("#gl").checked=!H.noL}$("#crb").hidden=true;const end=S&&S.ph==="end";buildSv();
+  if(!pl){$("#gbox").hidden=false;$("#rx").hidden=true;$("#rr").hidden=true;$("#coopb").hidden=true;$("#tl2").hidden=!isHost;$("#mdl").hidden=!isHost;if(isHost&&H)$("#md").value=H.mode||"n";$("#ttx").textContent=isHost?"":"制限時間： "+(((S&&S.tt)||180000)/1000)+"秒"+(S&&S.md==="cr"?"　🎰モード： CRおえ林":"")+(S&&S.md==="ito"?"　🃏モード： ito":"")+(S&&(S.np||S.nl)?"　ジャンルOFF："+(S.np?"人物 ":"")+(S.nl?"場所":""):"")+(S&&S.ts?"　🧪テストモード（ランキングに載りません）":"")+(S&&S.sm?"　📺配信モード":"");$("#gnl").hidden=!isHost;$("#tsl").hidden=!isHost;if(isHost&&H)$("#ts").checked=!!H.test;$("#stl").hidden=!isHost;if(isHost&&H)$("#stm").checked=!!H.stream;$("#tsb").hidden=true;if(isHost&&H){$("#gp").checked=!H.noP;$("#gl").checked=!H.noL}$("#crb").hidden=true;const end=S&&S.ph==="end";buildSv();
     $("#wtxt").textContent=(end?"🏆 おしまい！ スコアを見てね":"ともだちを待っています… "+ps.length+" 人（待っている間は、下でみんなで自由に描けるよ）")+(hostPeer?"":"（ホスト不在）");
     $("#share").textContent="ルームコード： "+code+(S&&S.ow&&S.sc[S.ow]?"　🔑オーナー： "+S.sc[S.ow].n:"");
     const ow=$("#otx");ow.hidden=!(isHost&&(!S||S.ph==="lobby"));if(!ow.hidden){const others=room.peers().filter(p=>p.peer!==me),k=others.map(p=>p.peer+":"+(p.presence.name||"?")).join("|");if(k!==ow.dataset.k){ow.dataset.k=k;const sel=$("#ots");sel.textContent="";others.forEach(p=>{const o=document.createElement("option");o.value=p.peer;o.textContent=p.presence.name||"?";sel.appendChild(o)})}}
@@ -539,7 +628,7 @@ function render(){if(!room)return;document.body.classList.toggle("horror",!!(S&&
   ents.forEach(([p,x])=>{const r=document.createElement("div");r.className="pc"+(p===me?" me":"")+(S.ph==="draw"&&isDr(p)?" dr":"")+(S.cor&&S.cor.includes(p)?" ok":"")+(S.of&&S.of.includes(p)?" off":"");
     const av=document.createElement("div");av.className="av";const fb=AV[(parseInt(p.replace(/\D/g,""))||0)%AV.length];if(x.av){const im=document.createElement("img");im.src="/av"+x.av+".jpg"+"?v=3";im.onerror=()=>{im.remove();av.textContent=fb};av.appendChild(im)}else av.textContent=fb;
     const nm=document.createElement("div");nm.className="nm";nm.textContent=(S.ph==="end"&&x.s===mx&&mx>0?"👑":"")+x.n+(S.on&&!S.on.includes(p)?"（退出）":(S.of&&S.of.includes(p)?"（離席中）":""));
-    const pt=document.createElement("div");pt.className="pt";pt.textContent=x.s+(S.md==="cr"?"円":"点");r.append(av,nm,pt);
+    const pt=document.createElement("div");pt.className="pt";pt.textContent=x.s+(S.md==="cr"?"円":S.md==="ito"?"回":"点");r.append(av,nm,pt);
     if(S.ow===p){const o=document.createElement("div");o.className="pt";o.style.cssText="font-size:9px;background:#ffd54a;margin-top:2px";o.textContent="🔑オーナー";r.appendChild(o)}
     if(S.sk&&S.sk.includes(p)){const o=document.createElement("div");o.className="pt";o.style.cssText="font-size:9px;background:#ddd;margin-top:2px";o.textContent="💤描き手拒否";r.appendChild(o)}
     sc.appendChild(r)})}
@@ -550,7 +639,7 @@ function tick(){if(!S||S.ph==="lobby"){$("#tm").textContent="--";return}
   $("#tm").textContent=Math.max(0,Math.ceil((S.t0+S.rem-Date.now())/1000));
   if(S.ph==="draw"&&!isDr(me)&&!S.cor.includes(me))$("#hint").textContent=hintText();const lf=Math.ceil((S.t0+S.rem-Date.now())/1000);if(S.ph==="draw"&&lf<=20&&lf>0&&lf!==lastTick){lastTick=lf;tone(lf<=5?1320:880,0,.12,lf<=5?.5:.3,"square")}if(S.ph==="draw"&&lf<=5&&lf>0&&lf!==lastBig){lastBig=lf;const c=$("#cdn");c.textContent=lf;c.classList.remove("on");void c.offsetWidth;c.classList.add("on")}const ft=$("#fin-t");if(ft)ft.textContent=Math.max(0,lf)}
 $("#tr").oninput=e=>{if(isHost){H.time=+e.target.value*1000;$("#tv").textContent=e.target.value;bc()}};
-$("#start").onclick=()=>{if(isHost){H.only=$("#oc").checked;startGame()}};
+$("#start").onclick=()=>{if(isHost){H.only=$("#oc").checked;if(H.mode==="ito")itoStart();else startGame()}};
 $("#ab").onclick=()=>{const t=$("#aw").value;if(t.trim()){room.emit("addw",{t});$("#aw").value="";addChat({sys:"お題を追加したよ"})}};
 function sendGuess(){const t=$("#gs").value.trim();if(!t)return;$("#gs").value="";room.emit(canGuess()?"guess":"msg",{t,c:$("#fc").value,z:+$("#fz").value})}
 $("#gb").onclick=sendGuess;$("#gs").addEventListener("keydown",e=>{if(e.key==="Enter")sendGuess()});
@@ -713,49 +802,4 @@ try{WALL=JSON.parse(fs.readFileSync(WF,"utf8")).filter(x=>x&&/^[a-z0-9]{6,20}$/.
 const RF=path.join(__dirname,"rank.json");const RANK_EPOCH=2;let RANK={score:[],streak:[],epoch:RANK_EPOCH};
 function rkClean(a){return (Array.isArray(a)?a:[]).filter(x=>x&&typeof x.n==="string"&&Number.isFinite(+x.v)).slice(0,20).map(x=>({n:x.n.slice(0,12),av:Math.max(0,Math.min(16,Math.floor(+x.av||0))),v:Math.min(1e9,Math.max(0,Math.floor(+x.v))),t:Math.floor(+x.t||0)}))}
 function rkMerge(a,b){const m=new Map();[...a,...b].forEach(x=>{if(!m.has(x.n)||m.get(x.n).v<x.v)m.set(x.n,x)});return [...m.values()].sort((p,q)=>q.v-p.v).slice(0,5)}
-try{const j=JSON.parse(fs.readFileSync(RF,"utf8"));if((j.epoch|0)===RANK_EPOCH)RANK={score:rkMerge([],rkClean(j.score)),streak:rkMerge([],rkClean(j.streak)),epoch:RANK_EPOCH}}catch(e){}
-const server=http.createServer((q,r)=>{
-  if(q.url.split("?")[0]==="/blackout.mp3"){if(!fs.existsSync(BF)){r.writeHead(404);return r.end()}const b=fs.readFileSync(BF);r.writeHead(200,{"Content-Type":"audio/mpeg","Content-Length":b.length});return r.end(b)}
-  const pu=q.url.split("?")[0];
-  if(pu==="/wall.json"){r.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});return r.end(JSON.stringify(WALL.map(x=>({id:x.id,t:x.t}))))}
-  const wm=/^\/wall\/([a-z0-9]{6,20})\.jpg$/.exec(pu);
-  if(wm){const x=WALL.find(y=>y.id===wm[1]);if(!x){r.writeHead(404);return r.end()}const bf=Buffer.from(x.d.split(",")[1],"base64");r.writeHead(200,{"Content-Type":"image/jpeg","Content-Length":bf.length,"Cache-Control":"max-age=31536000, immutable"});return r.end(bf)}
-  if(pu==="/wall"&&q.method==="POST"){let bd="";q.on("data",c=>{bd+=c;if(bd.length>200000)q.destroy()});q.on("end",()=>{try{const j=JSON.parse(bd);if(/^[a-z0-9]{6,20}$/.test(j.id)&&typeof j.d==="string"&&j.d.startsWith("data:image/jpeg;base64,")&&j.d.length<140000&&!WALL.some(y=>y.id===j.id)){WALL.push({id:j.id,t:Math.floor(+j.t||Date.now()),d:j.d});WALL.sort((p,q2)=>p.t-q2.t);WALL=WALL.slice(-100);try{fs.writeFileSync(WF,JSON.stringify(WALL))}catch(e){}}}catch(e){}r.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});r.end("{\"ok\":true}")});return}
-  if(pu==="/rank.json"){r.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});return r.end(JSON.stringify(RANK))}
-  if(pu==="/rank"&&q.method==="POST"){let b="";q.on("data",c=>{b+=c;if(b.length>8000)q.destroy()});q.on("end",()=>{try{const j=JSON.parse(b);if((j.epoch|0)===RANK_EPOCH){RANK.score=rkMerge(RANK.score,rkClean(j.score));RANK.streak=rkMerge(RANK.streak,rkClean(j.streak));try{fs.writeFileSync(RF,JSON.stringify(RANK))}catch(e){}}}catch(e){}r.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});r.end(JSON.stringify(RANK))});return}if(/^\/(bgm[123]\.mp3|extra\.mp4|words\.txt|allgood\.mp4|start\.mp3|ogp\.jpg|myturn\.mp3|cr(0[1-9]|1[0-9])\.mp4|cr20\.mp3|ci[1-8]\.(?:jpg|png|gif))$/.test(pu)){const f=path.join(__dirname,pu.slice(1));
-    if(!fs.existsSync(f)){r.writeHead(404);return r.end()}
-    const ct=pu.endsWith(".mp4")?"video/mp4":pu.endsWith(".txt")?"text/plain; charset=utf-8":pu.endsWith(".jpg")?"image/jpeg":pu.endsWith(".png")?"image/png":pu.endsWith(".gif")?"image/gif":"audio/mpeg",b=fs.readFileSync(f),m=/bytes=(\d*)-(\d*)/.exec(q.headers.range||"");
-    if(m){const st=m[1]?+m[1]:0,en=m[2]?Math.min(+m[2],b.length-1):b.length-1;
-      r.writeHead(206,{"Content-Type":ct,"Accept-Ranges":"bytes","Content-Range":"bytes "+st+"-"+en+"/"+b.length,"Content-Length":en-st+1});return r.end(b.slice(st,en+1))}
-    r.writeHead(200,{"Content-Type":ct,"Accept-Ranges":"bytes","Content-Length":b.length});return r.end(b)}
-  if(/^\/av([1-9]|1[0-6])\.jpg$/.test(pu)){const f=path.join(__dirname,pu.slice(1));if(!fs.existsSync(f)){r.writeHead(404);return r.end()}const b=fs.readFileSync(f);r.writeHead(200,{"Content-Type":"image/jpeg","Content-Length":b.length,"Cache-Control":"max-age=300"});return r.end(b)}
-  const origin=String(q.headers["x-forwarded-proto"]||"http").split(",")[0].trim()+"://"+String(q.headers.host||"localhost");
-  r.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});r.end(HTML.split("__ORIGIN__").join(origin))});
-const wss=new WebSocketServer({server});
-const rooms=new Map();let seq=0;
-function send(w,o){if(w.readyState===1)w.send(JSON.stringify(o))}
-function pushPeers(rm,joined){const list=[...rm].map(w=>({peer:w.id,presence:w.pr,off:w.readyState!==1}));rm.forEach(w=>send(w,{k:"peers",peers:list,joined:joined||[]}))}
-wss.on("connection",ws=>{
-  ws.id="p"+(++seq);ws.pr={};ws.rm=null;
-  ws.on("message",raw=>{
-    let m;try{m=JSON.parse(raw)}catch(e){return}
-    if(m.k==="join"&&!ws.rm){
-      const code=String(m.room||"").slice(0,24);
-      if(!rooms.has(code))rooms.set(code,new Set());
-      const rm=rooms.get(code);ws.rm=rm;ws.code=code;let again=false;
-      if(/^[a-z0-9]{6,24}$/.test(String(m.uid||""))){ws.id="p"+m.uid;
-        for(const o of [...rm]){if(o.id===ws.id&&o!==ws){again=true;ws.pr=o.pr;clearTimeout(o.gc);o.replaced=true;rm.delete(o);try{o.terminate()}catch(e){}}}}
-      rm.add(ws);send(ws,{k:"hi",id:ws.id});pushPeers(rm,again?[]:[ws.id]);
-    }else if(m.k==="pr"&&ws.rm&&m.patch){
-      for(const k in m.patch){if(m.patch[k]===null)delete ws.pr[k];else ws.pr[k]=m.patch[k]}
-      pushPeers(ws.rm,[]);
-    }else if(m.k==="ev"&&ws.rm&&typeof m.topic==="string"){
-      const o={k:"ev",topic:m.topic,data:m.data,peer:ws.id};
-      ws.rm.forEach(w=>send(w,o));
-    }
-  });
-  ws.on("close",()=>{if(!ws.rm||ws.replaced)return;
-    pushPeers(ws.rm,[]);
-    ws.gc=setTimeout(()=>{ws.rm.delete(ws);if(ws.rm.size===0)rooms.delete(ws.code);else pushPeers(ws.rm,[])},90000)});
-});
-server.listen(process.env.PORT||3000);
+try{const j=JSON.parse(fs.readFileSync(RF,"utf8"));if((j.epoch|0)===RANK_EPOCH)RANK={score:rkMerge([],rkClean(j.score)),streak:rkMerge([],rkClean(j
