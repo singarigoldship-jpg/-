@@ -802,4 +802,49 @@ try{WALL=JSON.parse(fs.readFileSync(WF,"utf8")).filter(x=>x&&/^[a-z0-9]{6,20}$/.
 const RF=path.join(__dirname,"rank.json");const RANK_EPOCH=2;let RANK={score:[],streak:[],epoch:RANK_EPOCH};
 function rkClean(a){return (Array.isArray(a)?a:[]).filter(x=>x&&typeof x.n==="string"&&Number.isFinite(+x.v)).slice(0,20).map(x=>({n:x.n.slice(0,12),av:Math.max(0,Math.min(16,Math.floor(+x.av||0))),v:Math.min(1e9,Math.max(0,Math.floor(+x.v))),t:Math.floor(+x.t||0)}))}
 function rkMerge(a,b){const m=new Map();[...a,...b].forEach(x=>{if(!m.has(x.n)||m.get(x.n).v<x.v)m.set(x.n,x)});return [...m.values()].sort((p,q)=>q.v-p.v).slice(0,5)}
-try{const j=JSON.parse(fs.readFileSync(RF,"utf8"));if((j.epoch|0)===RANK_EPOCH)RANK={score:rkMerge([],rkClean(j.score)),streak:rkMerge([],rkClean(j
+try{const j=JSON.parse(fs.readFileSync(RF,"utf8"));if((j.epoch|0)===RANK_EPOCH)RANK={score:rkMerge([],rkClean(j.score)),streak:rkMerge([],rkClean(j.score)),streak:rkMerge([],rkClean(j.streak)),epoch:RANK_EPOCH}}catch(e){}
+const server=http.createServer((q,r)=>{
+  if(q.url.split("?")[0]==="/blackout.mp3"){if(!fs.existsSync(BF)){r.writeHead(404);return r.end()}const b=fs.readFileSync(BF);r.writeHead(200,{"Content-Type":"audio/mpeg","Content-Length":b.length});return r.end(b)}
+  const pu=q.url.split("?")[0];
+  if(pu==="/wall.json"){r.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});return r.end(JSON.stringify(WALL.map(x=>({id:x.id,t:x.t}))))}
+  const wm=/^\/wall\/([a-z0-9]{6,20})\.jpg$/.exec(pu);
+  if(wm){const x=WALL.find(y=>y.id===wm[1]);if(!x){r.writeHead(404);return r.end()}const bf=Buffer.from(x.d.split(",")[1],"base64");r.writeHead(200,{"Content-Type":"image/jpeg","Content-Length":bf.length,"Cache-Control":"max-age=31536000, immutable"});return r.end(bf)}
+  if(pu==="/wall"&&q.method==="POST"){let bd="";q.on("data",c=>{bd+=c;if(bd.length>200000)q.destroy()});q.on("end",()=>{try{const j=JSON.parse(bd);if(/^[a-z0-9]{6,20}$/.test(j.id)&&typeof j.d==="string"&&j.d.startsWith("data:image/jpeg;base64,")&&j.d.length<140000&&!WALL.some(y=>y.id===j.id)){WALL.push({id:j.id,t:Math.floor(+j.t||Date.now()),d:j.d});WALL.sort((p,q2)=>p.t-q2.t);WALL=WALL.slice(-100);try{fs.writeFileSync(WF,JSON.stringify(WALL))}catch(e){}}}catch(e){}r.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});r.end("{\"ok\":true}")});return}
+  if(pu==="/rank.json"){r.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});return r.end(JSON.stringify(RANK))}
+  if(pu==="/rank"&&q.method==="POST"){let b="";q.on("data",c=>{b+=c;if(b.length>8000)q.destroy()});q.on("end",()=>{try{const j=JSON.parse(b);if((j.epoch|0)===RANK_EPOCH){RANK.score=rkMerge(RANK.score,rkClean(j.score));RANK.streak=rkMerge(RANK.streak,rkClean(j.streak));try{fs.writeFileSync(RF,JSON.stringify(RANK))}catch(e){}}}catch(e){}r.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});r.end(JSON.stringify(RANK))});return}if(/^\/(bgm[123]\.mp3|extra\.mp4|words\.txt|allgood\.mp4|start\.mp3|ogp\.jpg|myturn\.mp3|cr(0[1-9]|1[0-9])\.mp4|cr20\.mp3|ci[1-8]\.(?:jpg|png|gif))$/.test(pu)){const f=path.join(__dirname,pu.slice(1));
+    if(!fs.existsSync(f)){r.writeHead(404);return r.end()}
+    const ct=pu.endsWith(".mp4")?"video/mp4":pu.endsWith(".txt")?"text/plain; charset=utf-8":pu.endsWith(".jpg")?"image/jpeg":pu.endsWith(".png")?"image/png":pu.endsWith(".gif")?"image/gif":"audio/mpeg",b=fs.readFileSync(f),m=/bytes=(\d*)-(\d*)/.exec(q.headers.range||"");
+    if(m){const st=m[1]?+m[1]:0,en=m[2]?Math.min(+m[2],b.length-1):b.length-1;
+      r.writeHead(206,{"Content-Type":ct,"Accept-Ranges":"bytes","Content-Range":"bytes "+st+"-"+en+"/"+b.length,"Content-Length":en-st+1});return r.end(b.slice(st,en+1))}
+    r.writeHead(200,{"Content-Type":ct,"Accept-Ranges":"bytes","Content-Length":b.length});return r.end(b)}
+  if(/^\/av([1-9]|1[0-6])\.jpg$/.test(pu)){const f=path.join(__dirname,pu.slice(1));if(!fs.existsSync(f)){r.writeHead(404);return r.end()}const b=fs.readFileSync(f);r.writeHead(200,{"Content-Type":"image/jpeg","Content-Length":b.length,"Cache-Control":"max-age=300"});return r.end(b)}
+  const origin=String(q.headers["x-forwarded-proto"]||"http").split(",")[0].trim()+"://"+String(q.headers.host||"localhost");
+  r.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});r.end(HTML.split("__ORIGIN__").join(origin))});
+const wss=new WebSocketServer({server});
+const rooms=new Map();let seq=0;
+function send(w,o){if(w.readyState===1)w.send(JSON.stringify(o))}
+function pushPeers(rm,joined){const list=[...rm].map(w=>({peer:w.id,presence:w.pr,off:w.readyState!==1}));rm.forEach(w=>send(w,{k:"peers",peers:list,joined:joined||[]}))}
+wss.on("connection",ws=>{
+  ws.id="p"+(++seq);ws.pr={};ws.rm=null;
+  ws.on("message",raw=>{
+    let m;try{m=JSON.parse(raw)}catch(e){return}
+    if(m.k==="join"&&!ws.rm){
+      const code=String(m.room||"").slice(0,24);
+      if(!rooms.has(code))rooms.set(code,new Set());
+      const rm=rooms.get(code);ws.rm=rm;ws.code=code;let again=false;
+      if(/^[a-z0-9]{6,24}$/.test(String(m.uid||""))){ws.id="p"+m.uid;
+        for(const o of [...rm]){if(o.id===ws.id&&o!==ws){again=true;ws.pr=o.pr;clearTimeout(o.gc);o.replaced=true;rm.delete(o);try{o.terminate()}catch(e){}}}}
+      rm.add(ws);send(ws,{k:"hi",id:ws.id});pushPeers(rm,again?[]:[ws.id]);
+    }else if(m.k==="pr"&&ws.rm&&m.patch){
+      for(const k in m.patch){if(m.patch[k]===null)delete ws.pr[k];else ws.pr[k]=m.patch[k]}
+      pushPeers(ws.rm,[]);
+    }else if(m.k==="ev"&&ws.rm&&typeof m.topic==="string"){
+      const o={k:"ev",topic:m.topic,data:m.data,peer:ws.id};
+      ws.rm.forEach(w=>send(w,o));
+    }
+  });
+  ws.on("close",()=>{if(!ws.rm||ws.replaced)return;
+    pushPeers(ws.rm,[]);
+    ws.gc=setTimeout(()=>{ws.rm.delete(ws);if(ws.rm.size===0)rooms.delete(ws.code);else pushPeers(ws.rm,[])},90000)});
+});
+server.listen(process.env.PORT||3000);
