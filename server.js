@@ -169,9 +169,9 @@ body.itoon #fx,body.zion #fx,body.eson #fx{z-index:16}
 #esb{flex:1;overflow-y:auto;min-height:0}#esb .card{margin:6px 0}#esb>button{margin-top:6px}
 #esc{flex:0 0 auto}#esl{height:72px;overflow-y:auto;font-size:13px;line-height:1.4;background:#fffdf6;border:3px solid #d9a15f;border-radius:12px;padding:4px 8px;margin-bottom:4px}
 .esth{width:96px;flex:0 0 auto;border-radius:8px;background:#eee;aspect-ratio:3/2;display:flex;align-items:center;justify-content:center;font-family:var(--ui);font-size:22px;object-fit:contain}
-#esdone{position:fixed;right:8px;top:56px;z-index:12;padding:8px 14px}
-#espn{position:fixed;left:8px;top:56px;z-index:11;background:#fffdf6ee;border:3px solid #d9a15f;border-radius:12px;padding:4px;width:132px;text-align:center;font-size:12px;font-weight:700}
-#espn img{width:100%;border-radius:8px;display:block;background:#fff}
+#espn{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;min-width:0}
+#espn img{height:46px;width:auto;border-radius:6px;background:#fff;border:2px solid #d9a15f;flex:0 0 auto}
+#espn button{padding:3px 8px;font-size:12px}
 body.horror #es{background:linear-gradient(160deg,#120a0e,#1b0a10 60%,#0a0608)}
 
 #zi{position:fixed;inset:0;z-index:14;display:flex;flex-direction:column;background:linear-gradient(160deg,#ffe6b8,#ffc9d6 60%,#d9c8ff);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));gap:6px}
@@ -180,7 +180,7 @@ body.horror #es{background:linear-gradient(160deg,#120a0e,#1b0a10 60%,#0a0608)}
 .zg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}.zc{background:#fff;border:3px solid #d9a15f;border-radius:12px;padding:4px;text-align:center;font-size:13px;font-weight:700}
 .zc img{width:100%;border-radius:8px;display:block;background:#fff}.zc.hid{opacity:.55}.zc .zq{aspect-ratio:3/2;display:flex;align-items:center;justify-content:center;font-size:30px;background:#eee;border-radius:8px;font-family:var(--ui)}
 .zr{text-align:left;font-size:14px;line-height:1.7;font-weight:700}.zr li{margin:4px 0}
-#zdone{position:fixed;right:8px;top:56px;z-index:12;padding:8px 14px}
+#xbar{display:flex;align-items:center;gap:8px;padding:4px 8px;background:#fffdf6;border-bottom:3px solid #d9a15f}#xbar button{width:auto;flex:0 0 auto;padding:6px 14px;font-size:15px;margin:0}
 #zz{position:fixed;inset:0;z-index:17;background:#000d;display:flex;align-items:center;justify-content:center}#zz img{max-width:96%;max-height:96%;background:#fff;border-radius:8px}
 .zsad{position:fixed;inset:0;z-index:25;pointer-events:none;background:rgba(20,30,70,.55);overflow:hidden;animation:zsf 3.4s ease forwards}
 .zsad .zst{position:absolute;top:38%;left:0;right:0;text-align:center;font-family:var(--ui);font-size:13vmin;color:#cfd8ff;text-shadow:0 0 14px #223}
@@ -215,6 +215,7 @@ body.horror #ito{background:linear-gradient(160deg,#120a0e,#1b0a10 60%,#0a0608)}
 <button id="start" style="width:100%;margin-top:8px" hidden>ゲームスタート</button></div>
 <div id="play">
 <div id="hd"><div class="bx">のこり<b id="rn">-</b>枚</div><span id="hint"></span><span id="rare" class="rare" hidden>✨レア✨</span><div class="bx">のこり<b id="tm">--</b>秒</div></div>
+<div id="xbar" hidden><div id="espn" hidden></div><span style="flex:1"></span><button id="zdone" hidden>✅ 完成！</button><button id="esdone" hidden>✅ 描き終わった！</button></div>
 <div id="tsb" hidden>🧪 テストモード中（ランキングに載りません）</div><div id="crb" hidden></div><div id="coopb" hidden></div><div id="main"><div id="left"><div id="stage"><div id="ans" hidden></div><div id="zin"><canvas id="cv" width="1200" height="800"></canvas><canvas id="cv1" class="ly" width="1200" height="800"></canvas><canvas id="cv2" class="ly" width="1200" height="800"></canvas></div></div>
 
 </div><div id="right"><button id="rr" class="tb" hidden style="margin:2px 0 6px">🎲 お題を変える（1回だけ）</button><div id="rx" style="display:flex;flex-wrap:wrap;gap:4px;padding:2px 0 6px" hidden></div><div class="row" id="gbox" hidden><input id="gs" placeholder="答えを入力" style="margin:0"><input type="color" id="fc" value="#000000" title="文字の色" style="flex:0 0 44px;height:42px;padding:0;margin:0"><input type="range" id="fz" min="14" max="40" value="18" title="流れる文字の大きさ" style="flex:0 0 60px;margin:0;padding:0"><button id="gb" style="flex:0 0 auto">答える</button></div>
@@ -225,10 +226,7 @@ body.horror #ito{background:linear-gradient(160deg,#120a0e,#1b0a10 60%,#0a0608)}
 <div class="sl">太さ<input type="range" id="rw" min="0" max="1000" step="1" value="264"><input type="number" id="rwn" class="nm2" min="0.5" max="300" step="0.5" value="6">濃さ<input type="range" id="ra" min="10" max="100" value="100"><input type="number" id="ran" class="nm2" min="10" max="100" step="1" value="100">%</div></div><div id="dock"><div id="pls"></div></div></div></div>
 <div id="ito" hidden><div id="itob"></div><div id="itoc"><div id="itol"></div><div class="row"><input id="itoi" maxlength="40" placeholder="チャット（話し合い用）" style="margin:0"><button id="itos" style="flex:0 0 auto">送信</button></div></div></div>
 <div id="es" hidden><div id="esb"></div><div id="esc"><div id="esl"></div><div class="row"><input id="esi" maxlength="40" placeholder="チャット" style="margin:0"><button id="ess" style="flex:0 0 auto">送信</button></div></div></div>
-<button id="esdone" hidden>✅ 描き終わった！</button>
-<div id="espn" hidden></div>
 <div id="zi" hidden><div id="zib"></div><div id="zic"><div id="zil"></div><div class="row"><input id="zii" maxlength="40" placeholder="チャット" style="margin:0"><button id="zis" style="flex:0 0 auto">送信</button></div></div></div>
-<button id="zdone" hidden>✅ 完成！</button>
 <div id="crfx" hidden></div><div id="rkov" hidden><div class="rkcard"><div class="rkbody"></div><button id="rkx" style="width:100%;margin-top:10px">閉じる</button></div></div><div id="cdn"></div><div id="ag" hidden></div><div id="fin" hidden></div><div id="bo"></div><div id="fx"><b>🎉大当たり！🎉<br><span id="fxn"></span></b></div>
 <script>
 const TIME=180000,AV=["🐱","🐶","🐰","🐻","🦊","🐼","🐸","🐧","🐯","🐵"];
@@ -539,24 +537,24 @@ function itoHint(){const I=H.ito;if(!isHost||!I||I.hu||(I.st!=="talk"&&I.st!=="p
   const idx=I.cards.map((c,k)=>k).sort((a,b)=>I.cards[a].n-I.cards[b].n);I.hk=idx[Math.floor((idx.length-1)/2)];I.hu=true;bc()}
 
 // itoモード 表示
-let myIto=[],itoK="",itoSig="",itoSh=-1,itoDrag=false;
+let myIto=[],itoK="",itoSig="",itoSh=-1,itoDrag=false,itoDragT=0;
 function itoDragInit(h,row,l,k){
-  h.addEventListener("pointerdown",e=>{e.preventDefault();itoDrag=true;row.classList.add("drag");try{h.setPointerCapture(e.pointerId)}catch(x){}
+  h.addEventListener("pointerdown",e=>{if(itoDrag)return;e.preventDefault();itoDrag=true;itoDragT=Date.now();row.classList.add("drag");
     const sc=$("#itob");
-    const mv=ev=>{const y=ev.clientY,rows=[...l.querySelectorAll(".itr")].filter(x=>x!==row);let ref=null;
+    const mv=ev=>{ev.preventDefault();const y=ev.clientY,rows=[...l.querySelectorAll(".itr")].filter(x=>x!==row);let ref=null;
       for(const x of rows){const r=x.getBoundingClientRect();if(y<r.top+r.height/2){ref=x;break}}
       if(ref!==row.nextElementSibling)l.insertBefore(row,ref);
       const sr=sc.getBoundingClientRect();if(y<sr.top+50)sc.scrollTop-=12;else if(y>sr.bottom-50)sc.scrollTop+=12};
-    const up=()=>{h.removeEventListener("pointermove",mv);h.removeEventListener("pointerup",up);h.removeEventListener("pointercancel",up);
+    const up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);
       itoDrag=false;row.classList.remove("drag");const to=[...l.querySelectorAll(".itr")].indexOf(row);se("pop");room.emit("itomove",{id:k,to})};
-    h.addEventListener("pointermove",mv);h.addEventListener("pointerup",up);h.addEventListener("pointercancel",up)})}
+    addEventListener("pointermove",mv,{passive:false});addEventListener("pointerup",up);addEventListener("pointercancel",up)})}
 function buildIto(){const f=$("#ito"),I=S&&S.ph==="ito"&&S.ito;
   if(!I){if(!f.hidden){f.hidden=true;$("#itob").textContent="";$("#itol").textContent="";itoK="";itoSig="";itoSh=-1;itoDrag=false;document.body.classList.remove("itoon")}return}
   f.hidden=false;document.body.classList.add("itoon");
   const sig=I.lv+I.st;if(sig!==itoSig){itoSig=sig;
     if(I.st==="res"&&I.res==="ok")blackout("🎉 成功！");else if(I.st==="res")se("reveal");else if(I.st==="talk")se("start");else if(I.st!=="fin")se("turn")}
   if(I.st==="rev"&&I.sh>0&&I.sh!==itoSh)se("like");itoSh=I.st==="rev"?I.sh:-1;
-  if(itoDrag)return;
+  if(itoDrag){if(Date.now()-itoDragT<30000)return;itoDrag=false}
   const key=JSON.stringify([I,myIto,me]);if(key===itoK)return;itoK=key;
   const b=$("#itob"),keep={},ae=document.activeElement,fk=ae&&ae.dataset?ae.dataset.k:null;
   b.querySelectorAll("input[data-k]").forEach(i=>{keep[i.dataset.k]=i.value});b.textContent="";
@@ -732,8 +730,8 @@ function buildEs(){const f=$("#es"),dn=$("#esdone"),pn=$("#espn"),I=S&&S.ph==="e
   const ov=(I.st==="ans"&&I.dr===me)||I.st==="rev"||I.st==="res";f.hidden=!ov;document.body.classList.toggle("eson",ov);
   const sp=!ov&&(I.st==="draw"||I.st==="ans")&&I.i>0;pn.hidden=!sp;
   if(sp){const pk=JSON.stringify([I.i,I.len,esHide,!!eImg[I.i-1]]);if(pk!==esPk){esPk=pk;pn.textContent="";
-    const tg=btn(esHide?"👁 前の絵を表示":"🙈 隠す");tg.style.cssText="width:auto;padding:3px 8px;font-size:12px;margin:3px 0 0";tg.onclick=()=>{esHide=!esHide;esPk="";buildEs()};
-    if(!esHide){pn.appendChild(mk("","前の絵　"+I.len+"文字"));if(eImg[I.i-1]){const im=document.createElement("img");im.src=eImg[I.i-1];im.onclick=()=>zZoom(eImg[I.i-1]);pn.appendChild(im)}else pn.appendChild(mk("","（絵なし）"))}
+    const tg=btn(esHide?"👁 前の絵を表示":"🙈 隠す");tg.style.cssText="width:auto;padding:3px 8px;font-size:12px;margin:0";tg.onclick=()=>{esHide=!esHide;esPk="";buildEs()};
+    if(!esHide){if(eImg[I.i-1]){const im=document.createElement("img");im.src=eImg[I.i-1];im.onclick=()=>zZoom(eImg[I.i-1]);pn.appendChild(im)}pn.appendChild(mk("",(eImg[I.i-1]?"":"（絵なし）　")+"前の絵 "+I.len+"文字"))}
     pn.appendChild(tg)}}
   if(!ov)return;
   const key=JSON.stringify([I,Object.keys(eImg),me]);if(key===esK)return;esK=key;
@@ -763,6 +761,7 @@ function buildEs(){const f=$("#es"),dn=$("#esdone"),pn=$("#espn"),I=S&&S.ph==="e
     else{const r=mk("card");r.style.cssText="text-align:center;font-family:var(--ui);font-size:22px;line-height:1.4";r.textContent=I.win?"🎉 しりとり成功！ 全部つながった！":"😢 残念… つながったのは "+I.lk+"/"+I.n;b.appendChild(r);
       if(isHost){const g=btn("ロビーにもどる");g.onclick=()=>esClose();b.appendChild(g)}else b.appendChild(mk("sub","オーナーがロビーにもどすのを待っているよ"))}}
   if(fk){const e=b.querySelector('input[data-k="'+fk+'"]');if(e){e.focus();try{e.setSelectionRange(e.value.length,e.value.length)}catch(x){}}}}
+function xbarSync(){const x=$("#xbar"),v=!$("#zdone").hidden||!$("#esdone").hidden||!$("#espn").hidden;if(x.hidden===v){x.hidden=!v;try{fitStage()}catch(e){}}}
 function esChat(){const i=$("#esi"),t=i.value.trim();if(!t)return;i.value="";room.emit("msg",{t,c:"#000000",z:18})}
 $("#ess").onclick=esChat;$("#esi").addEventListener("keydown",e=>{if(e.key==="Enter")esChat()});$("#esdone").onclick=()=>room.emit("esdone");
 
@@ -841,7 +840,7 @@ function buildAg(){const f=$("#ag");
     agRaf=requestAnimationFrame(loop)};loop()}
 function render(){if(!room)return;document.body.classList.toggle("horror",!!(S&&S.sm));
   if(S&&S.ph==="reveal"&&!S.rush&&galKey!==S.rd){galKey=S.rd;galVer++;gal[S.rd-1]={img:snapImg(),w:S.w,dr:S.dr,drs:S.drs||[S.dr],n:(S.drs||[S.dr]).map(p=>(S.sc[p]||{}).n||"?").join("＆")}}
-  buildFin();buildAg();buildCrFx();buildIto();buildZi();buildEs();rareSnd();seCheck();const ps=room.peers();const an=$("#ans");an.hidden=!(S&&S.ph==="reveal");an.textContent="正解："+((S&&S.w)||"");
+  buildFin();buildAg();buildCrFx();buildIto();buildZi();buildEs();xbarSync();rareSnd();seCheck();const ps=room.peers();const an=$("#ans");an.hidden=!(S&&S.ph==="reveal");an.textContent="正解："+((S&&S.w)||"");
   const pl=S&&S.ph!=="lobby"&&S.ph!=="end"&&S.ph!=="win"&&S.ph!=="allgood";$("#wait").hidden=pl;$("#hd").hidden=!pl;$("#right").hidden=false;$("#gs").placeholder=free()?"メッセージを入力":"答えを入力";$("#gb").textContent=free()?"送信":"答える";$("#tools").hidden=!(free()||(pl&&isDr(me)&&S.ph==="draw")||(zPriv()&&!zSub)||esDraw());const dt=!free()&&!$("#tools").hidden,tlE=$("#tools"),dk=$("#dock"),plE=$("#pls");if(dt){if(tlE.parentNode!==dk)dk.insertBefore(tlE,plE)}else if(tlE.parentNode===dk)dk.parentNode.insertBefore(tlE,dk);plE.classList.toggle("mini",dt);plE.hidden=plsOff;
   if(!pl){$("#gbox").hidden=false;$("#rx").hidden=true;$("#rr").hidden=true;$("#coopb").hidden=true;$("#tl2").hidden=!isHost;$("#mdl").hidden=!isHost;if(isHost&&H)$("#md").value=H.mode||"n";$("#ttx").textContent=isHost?"":"制限時間： "+(((S&&S.tt)||180000)/1000)+"秒"+(S&&S.md==="cr"?"　🎰モード： CRおえ林":"")+(S&&S.md==="ito"?"　🃏モード： ito":"")+(S&&S.md==="zi"?"　🎨モード： 全員一致":"")+(S&&S.md==="es"?"　✏️モード： 絵しりとり":"")+(S&&(S.np||S.nl)?"　ジャンルOFF："+(S.np?"人物 ":"")+(S.nl?"場所":""):"")+(S&&S.ts?"　🧪テストモード（ランキングに載りません）":"")+(S&&S.sm?"　📺配信モード":"");$("#gnl").hidden=!isHost;$("#tsl").hidden=!isHost;if(isHost&&H)$("#ts").checked=!!H.test;$("#stl").hidden=!isHost;if(isHost&&H)$("#stm").checked=!!H.stream;$("#tsb").hidden=true;if(isHost&&H){$("#gp").checked=!H.noP;$("#gl").checked=!H.noL}$("#crb").hidden=true;const end=S&&S.ph==="end";buildSv();
     $("#wtxt").textContent=(end?"🏆 おしまい！ スコアを見てね":"ともだちを待っています… "+ps.length+" 人（待っている間は、下でみんなで自由に描けるよ）")+(hostPeer?"":"（ホスト不在）");
