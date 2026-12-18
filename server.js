@@ -854,4 +854,485 @@ function wdBeat(){const I=H.wd;if(!I)return;const here=wdHere();if(I.st==="guess
 
 // 誰の絵モード 表示
 let wdSub=false,wdSig="",wdK="",wdGal={},wdFreeD="",wdFinImg="",wdSel={};
-const WD_RULES=["順番に1人ずつ出題者になり、お題を出します（全員が1回ずつ出題）。","出題者以外の全
+const WD_RULES=["順番に1人ずつ出題者になり、お題を出します（全員が1回ずつ出題）。","出題者以外の全員が、同時にそのお題の絵を描きます。描いている間はほかの人の絵は見えません。","出題者はお題の絵を描かず、自分のフリーキャンバスに自由に絵を描いて待ちます。フリーキャンバスは次の出題者に引き継がれます。","時間がきたら（全員が「完成！」を押したら早めに）、全員の絵がならびます。出題者は、絵の下の選択欄から誰の絵かを全員分えらびます。","全員当たりならエフェクト！ 全員が出題し終わると、みんなで育てたフリーキャンバスを発表して終わります。"];
+function wdPriv(){return !!(S&&S.ph==="wd"&&S.wd&&S.wd.st==="draw"&&S.wd.ps.includes(me))}
+function wdSnap(){const a=S&&S.wd&&S.wd.tp===me,W=a?960:640,Hh=a?640:427,t=document.createElement("canvas");t.width=W;t.height=Hh;const x=t.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,Hh);LC.forEach(c=>x.drawImage(c,0,0,W,Hh));return t.toDataURL("image/jpeg",a?.8:.72)}
+function wdSend(){if(wdSub||!wdPriv())return;wdSub=true;room.emit("wdimg",{d:wdSnap()});render()}
+function wdHint(){const I=S.wd;if(!I)return"🕵️ 誰の絵";if(I.st==="draw"&&I.ps.includes(me)){if(wdSub)return"✅ 提出ずみ！ みんなを待っています "+I.dd.length+"/"+I.ps.length;
+  return I.tp===me?"出題者： フリーキャンバスに自由に描いて待とう！（完成 "+I.dd.length+"/"+I.ps.length+"）":"お題： "+I.th+"　（完成 "+I.dd.length+"/"+I.ps.length+"）"}return"🕵️ 誰の絵モード"}
+function wdChat(){const i=$("#wdi"),t=i.value.trim();if(!t)return;i.value="";room.emit("msg",{t,c:"#000000",z:18})}
+$("#wds").onclick=wdChat;$("#wdi").addEventListener("keydown",e=>{if(e.key==="Enter")wdChat()});$("#wddone").onclick=()=>wdSend();
+function buildWd(){const f=$("#wd"),dn=$("#wddone"),I=S&&S.ph==="wd"&&S.wd;
+  if(!I){if(!f.hidden){f.hidden=true;$("#wdb").textContent="";$("#wdl").textContent=""}dn.hidden=true;if(wdBase){wdBase=null;clearCv()}wdSub=false;wdSig="";wdK="";wdGal={};wdFreeD="";wdFinImg="";wdSel={};document.body.classList.remove("wdon");return}
+  const sig=I.i+I.st;if(sig!==wdSig){wdSig=sig;
+    if(I.st==="theme"){wdGal={};wdSub=false;wdSel={};se("turn")}
+    else if(I.st==="draw"){wdSub=false;ops=[];opMap={};redo=[];setZoom(1);wdBase=null;clearCv();
+      if(I.tp===me&&wdFreeD){const im=new Image();im.onload=()=>{wdBase=im;replay()};im.src=wdFreeD}se("start")}
+    else if(I.st==="res"){if(I.all)blackout("🎉 全員当たり！");else se("reveal")}
+    else if(I.st==="rule")se("start");else if(I.st==="fin")se("win")}
+  dn.hidden=!(wdPriv()&&!wdSub);
+  const mineDraw=I.st==="draw"&&I.ps.includes(me);f.hidden=mineDraw;document.body.classList.toggle("wdon",!mineDraw);
+  if(mineDraw)return;
+  const key=JSON.stringify([I,Object.keys(wdGal),me,wdSub,wdFinImg?1:0]);if(key===wdK)return;wdK=key;
+  const b=$("#wdb"),keep={},ae=document.activeElement,fk=ae&&ae.dataset?ae.dataset.k:null;
+  b.querySelectorAll("input[data-k]").forEach(i=>{keep[i.dataset.k]=i.value});b.textContent="";
+  const nm=p=>(S.sc[p]||{}).n||"?";
+  b.appendChild(mk("ft","🕵️ 誰の絵モード　"+(I.st==="rule"?"ルール説明":I.st==="fin"?"フリーキャンバス発表":(I.i+1)+"/"+I.n+"人目")+"　全員当たり "+I.pf+"回"));
+  if(I.st==="rule"){const c=mk("card");c.appendChild(mk("sub","ルール説明"));const ol=document.createElement("ol");ol.className="zr";WD_RULES.forEach(t=>{const li=document.createElement("li");li.textContent=t;ol.appendChild(li)});c.appendChild(ol);b.appendChild(c);
+    if(isHost){const g=btn("はじめる！");g.onclick=()=>wdNextTheme();b.appendChild(g)}else b.appendChild(mk("sub","オーナーが始めるのを待っています…"))}
+  else if(I.st==="theme"){const c=mk("card");c.style.textAlign="center";
+    if(I.tp===me){const t0=mk("","あなたが出題者です！お題を出してね");t0.style.cssText="font-family:var(--ui);font-size:20px;margin:6px 0";c.appendChild(t0);
+      const inp=document.createElement("input");inp.dataset.k="wth";inp.maxLength=40;inp.placeholder="お題を入力（例：ねこ）";inp.value=keep.wth||"";
+      const ok=btn("このお題で決定");const send=()=>{const t=inp.value.trim();if(t){se("like");room.emit("wdtheme",{t})}};ok.onclick=send;inp.addEventListener("keydown",e=>{if(e.key==="Enter")send()});c.append(inp,ok)}
+    else{const t0=mk("",nm(I.tp)+" さんがお題を考え中…");t0.style.cssText="font-family:var(--ui);font-size:20px;margin:8px 0";c.appendChild(t0)}
+    b.appendChild(c);if(isHost){const g=btn("この人をスキップ（オーナー用）");g.onclick=()=>wdSkip();b.appendChild(g)}}
+  else if(I.st==="draw"){const c=mk("card");c.style.textAlign="center";c.appendChild(mk("sub","お題： "+I.th+"（出題： "+nm(I.tp)+"）"));const t0=mk("","みんなが描いています…（完成 "+I.dd.length+"/"+I.ps.length+"）");t0.style.cssText="font-family:var(--ui);font-size:18px;margin:8px 0";c.appendChild(t0);b.appendChild(c)}
+  else if(I.st==="guess"||I.st==="res"){const res=I.st==="res",ask=I.tp===me,drawers=I.ps.filter(p=>p!==I.tp);
+    const c=mk("card");c.style.textAlign="center";c.appendChild(mk("sub","お題（出題者： "+nm(I.tp)+"）"));const t0=mk("","");t0.textContent=I.th;t0.style.cssText="font-family:var(--ui);font-size:24px;margin:4px 0";c.appendChild(t0);b.appendChild(c);
+    const g=mk("zg");
+    for(let k=0;k<I.k;k++){const c2=mk("zc"+(res&&I.ok&&!I.ok[k]?" bad":""));
+      if(wdGal[k]){const im=document.createElement("img");im.src=wdGal[k];im.onclick=()=>zZoom(wdGal[k]);c2.appendChild(im)}else c2.appendChild(mk("zq","…"));
+      if(res){c2.appendChild(document.createTextNode((I.ok[k]?"⭕ ":"❌ ")+nm(I.tr[k])));if(!I.ok[k])c2.appendChild(mk("sub","予想： "+nm(I.g[k])))}
+      else if(ask){const sel=document.createElement("select");sel.style.cssText="width:100%;margin-top:4px;padding:6px;border-radius:8px;border:2px solid #d9a15f;font-size:14px;background:#fff";
+        const o0=document.createElement("option");o0.value="";o0.textContent="だれの絵？";sel.appendChild(o0);
+        drawers.forEach(p=>{const o=document.createElement("option");o.value=p;o.textContent=nm(p);sel.appendChild(o)});sel.value=wdSel[k]||"";sel.onchange=()=>{wdSel[k]=sel.value};c2.appendChild(sel)}
+      g.appendChild(c2)}
+    b.appendChild(g);
+    if(I.st==="guess"){if(ask){const er=mk("sub","");er.style.color="#e53935";const gb=btn("この答えで決定！");
+        gb.onclick=()=>{const v=[];for(let k=0;k<I.k;k++)v.push(wdSel[k]||"");if(v.some(x=>!x)){er.textContent="全員分えらんでね";return}if(new Set(v).size!==v.length){er.textContent="同じ人を2回えらべないよ";return}se("like");room.emit("wdguess",{g:v});gb.disabled=true};
+        b.append(mk("sub","絵の下の欄から、誰が描いたかを全員分えらんでね"),er,gb)}
+      else b.appendChild(mk("sub",nm(I.tp)+" さんが誰の絵か当てています…（絵をタップで拡大）"));
+      if(isHost){const g2=btn("この回をスキップ（オーナー用）");g2.onclick=()=>wdSkip();b.appendChild(g2)}}
+    else{const r=mk("card");r.style.cssText="text-align:center;font-family:var(--ui);font-size:22px;line-height:1.4";const cn=I.ok.filter(x=>x).length;
+      r.textContent=I.all?"🎉 全員当たり！":"結果： "+cn+" / "+I.ok.length+" 人あたり";b.appendChild(r);
+      if(isHost){const g2=btn("つぎへ");g2.onclick=()=>wdNextTheme();b.appendChild(g2)}else b.appendChild(mk("sub","オーナーが進めるのを待っているよ（しばらくすると自動で進みます）"))}}
+  else if(I.st==="fin"){const c=mk("card");c.style.textAlign="center";const t0=mk("","🖼 みんなで育てたフリーキャンバス");t0.style.cssText="font-family:var(--ui);font-size:20px;margin:4px 0";c.appendChild(t0);
+    if(wdFinImg){const im=document.createElement("img");im.src=wdFinImg;im.style.cssText="width:100%;border-radius:8px;background:#fff;margin-top:4px";im.onclick=()=>zZoom(wdFinImg);c.appendChild(im)}else c.appendChild(mk("sub","（絵はありません）"));b.appendChild(c);
+    const l=mk("card");l.appendChild(mk("sub","全員当たりのラウンド "+I.pf+" / "+I.log.length));
+    I.log.forEach(x=>{const r=mk("itr"+(x.all?"":" bad")),tx=mk("tx"),sm=document.createElement("small");sm.textContent="出題： "+x.n+"　"+x.c+"/"+x.t+" 人あたり";tx.append(sm,document.createTextNode(x.th));r.append(mk("nu",x.all?"⭕":"❌"),tx);l.appendChild(r)});b.appendChild(l);
+    if(isHost){const g=btn("ロビーにもどる");g.onclick=()=>wdClose();b.appendChild(g)}else b.appendChild(mk("sub","オーナーがロビーにもどすのを待っているよ"))}
+  if(fk){const e=b.querySelector('input[data-k="'+fk+'"]');if(e){e.focus();try{e.setSelectionRange(e.value.length,e.value.length)}catch(x){}}}}
+
+// ===== 人狼モード =====
+const wfHere=()=>new Set(room.peers().map(p=>p.peer));
+const wfNm=p=>(H.sc[p]||{}).n||"?";
+function wfSnap(){const t=document.createElement("canvas");t.width=720;t.height=480;const x=t.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,720,480);LC.forEach(c=>x.drawImage(c,0,0,720,480));return t.toDataURL("image/jpeg",.75)}
+function wfPub(){const I=H.wf,rs=I.st==="res",gs=I.st==="guess"||rs;
+  return{st:I.st,k:I.k,n:I.order.length,od:I.order,dr:I.dr||null,ps:I.ps,rd:Object.keys(I.rd),vd:Object.keys(I.votes),ex:gs?I.exp:null,tally:gs?I.tally:null,wolf:rs?I.wolf:null,word:rs?I.word:"",gs:rs?I.gs:"",vt:rs?I.votes:null,win:rs?I.win:null,why:rs?I.why:""}}
+function wfSend(){const I=H.wf;if(!I||I.st==="rule"||I.st==="res")return;I.ps.forEach(p=>room.emit("wfrole",{to:p,wolf:p===I.wolf,w:p===I.wolf?"":I.word}))}
+function wfStart(){const ps=room.peers().map(p=>p.peer);if(ps.length<3)return;clearTimeout(H.zT);clearTimeout(H.tm);H.gn=(H.gn||0)+1;
+  const order=ps.slice();for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const x=order[i];order[i]=order[j];order[j]=x}
+  const wolf=ps[Math.floor(Math.random()*ps.length)];pickWord();
+  H.wf={st:"rule",order,ps:ps.slice(),wolf,word:H.word,v:(H.v||[]).slice(),k:-1,rd:{},votes:{},exp:null,tally:{},win:null,why:"",gs:"",dr:null,imgs:{},ending:false};
+  Object.values(H.sc).forEach(x=>{x.s=0});H.ph="wf";H.dr=null;H.drs=null;H.cor=[];H.rv=false;H.tot=order.length;H.idx=-1;H.end=Date.now()+60000;
+  room.emit("clear");bc();H.zT=setTimeout(wfRole,60000)}
+function wfRole(){const I=H.wf;if(!I||I.st!=="rule")return;clearTimeout(H.zT);I.st="role";I.rd={};H.end=Date.now()+45000;wfSend();bc();H.zT=setTimeout(wfDrawStart,45000)}
+function wfDrawStart(){const I=H.wf;if(!I||I.st!=="role")return;clearTimeout(H.zT);I.k=-1;wfTurn()}
+function wfTurn(){const I=H.wf;if(!I)return;clearTimeout(H.zT);const here=wfHere();I.k++;while(I.k<I.order.length&&!here.has(I.order[I.k]))I.k++;
+  if(I.k>=I.order.length){wfVoteStart();return}
+  const T=H.time||180000;I.dr=I.order[I.k];H.dr=I.dr;H.drs=[I.dr];H.idx=I.k;I.st="draw";H.end=Date.now()+T;room.emit("clear");bc();H.zT=setTimeout(wfEndTurn,T)}
+function wfEndTurn(){const I=H.wf;if(!I||I.st!=="draw"||I.ending)return;I.ending=true;clearTimeout(H.zT);const p=I.dr;
+  setTimeout(()=>{if(H.wf!==I)return;const d=wfSnap();I.imgs[p]=d;room.emit("wfshow",{p,d});I.ending=false;wfTurn()},350)}
+function wfVoteStart(){const I=H.wf;clearTimeout(H.zT);I.st="vote";I.dr=null;H.dr=null;H.drs=null;I.votes={};H.end=Date.now()+90000;bc();H.zT=setTimeout(wfTally,90000)}
+function wfTally(){const I=H.wf;if(!I||I.st!=="vote")return;clearTimeout(H.zT);const t={};Object.values(I.votes).forEach(x=>{t[x]=(t[x]||0)+1});I.tally=t;
+  const mx=Math.max(0,...Object.values(t)),top=Object.keys(t).filter(p=>t[p]===mx);I.exp=(mx>0&&top.length===1)?top[0]:null;
+  if(I.exp===I.wolf){I.st="guess";H.end=Date.now()+60000;wfSend();bc();H.zT=setTimeout(()=>{if(H.wf===I&&I.st==="guess")wfResult("wrong")},60000)}
+  else wfResult(I.exp?"miss":"tie")}
+function wfResult(code){const I=H.wf;if(!I)return;clearTimeout(H.zT);I.why=code;I.win=code==="wrong"?"vil":"wolf";wfScore();I.st="res";H.end=Date.now()+90000;bc();H.zT=setTimeout(wfClose,90000)}
+function wfScore(){const I=H.wf;Object.keys(H.sc).forEach(p=>{const wolfSide=p===I.wolf;H.sc[p].s=(wolfSide===(I.win==="wolf"))?1:0})}
+function wfGuess(peer,t){const I=H.wf;if(!I||I.st!=="guess"||peer!==I.wolf)return;I.gs=String(t||"").trim().slice(0,30);wfResult(I.v.includes(N(I.gs))?"hit":"wrong")}
+function wfFlip(){const I=H.wf;if(!isHost||!I||I.st!=="res"||(I.why!=="hit"&&I.why!=="wrong"))return;I.why=I.why==="hit"?"wrong":"hit";I.win=I.why==="wrong"?"vil":"wolf";wfScore();bc()}
+function wfClose(){clearTimeout(H.zT);H.wf=null;toLobby()}
+function wfBeat(){const I=H.wf;if(!I)return;const here=wfHere();
+  if(I.st==="draw"&&I.dr&&!here.has(I.dr))wfEndTurn();
+  else if(I.st==="vote"&&I.ps.filter(p=>here.has(p)).every(p=>I.votes[p]))wfTally();
+  else if(I.st==="guess"&&!here.has(I.wolf))wfResult("wrong");
+  else if(I.st==="role"&&I.ps.filter(p=>here.has(p)).every(p=>I.rd[p]))wfDrawStart();
+  else wfSend()}
+
+// 人狼モード 表示
+let myRole=null,wfSig="",wfK="",wfSel="",wfGal={};
+const WF_RULES=["全員に役割が配られます。村人にはお題が見えますが、人狼（1人）にはお題が見えません。","ランダムな順番で1人ずつ、お題に関連する絵を1枚ずつ完成させます。制限時間はスタート前にロビーで設定した時間です。ほかの人が描いている様子は、みんなに見えます。","人狼はお題を予想して、バレないように描きます。村人は、人狼にお題が伝わりすぎないよう気をつけつつ、お題だとわかる絵を描こう。","全員が描き終わると、全員の絵が並びます。人狼だと思う人の絵に投票します。いちばん票が多い人が追放され、同数なら誰も追放されません。","人狼を追放できたら、人狼はお題を1回だけ予想できます。当たれば人狼の逆転勝利！ 人狼を追放できなければ人狼の勝ちです。"];
+const WF_WHY={tie:"投票が同数だったので、誰も追放されませんでした。",hit:"追放されましたが、人狼がお題を的中させました！",wrong:"人狼を追放し、お題も当てられませんでした。"};
+function wfDraw(){return !!(S&&S.ph==="wf"&&S.wf&&S.wf.st==="draw"&&S.wf.dr===me)}
+function wfHint(){const I=S.wf;if(!I)return"🐺 人狼モード";const nm=p=>(S.sc[p]||{}).n||"?";
+  const role=myRole?(myRole.wolf?"🐺人狼！お題を推理して溶け込もう":"お題： "+myRole.w):"";
+  if(I.st==="draw")return role+"　｜　"+(I.dr===me?"あなたの番！1枚完成させてね":nm(I.dr)+" さんが描いています（"+(I.k+1)+"/"+I.n+"）");
+  if(I.st==="vote")return"投票： 人狼だと思う人の絵をえらんでね";
+  if(I.st==="guess")return myRole&&myRole.wolf?"お題を予想して答えてね！":"人狼がお題を予想中…";
+  return"🐺 人狼モード"}
+function wfChat(){const i=$("#wfi"),t=i.value.trim();if(!t)return;i.value="";room.emit("msg",{t,c:"#000000",z:18})}
+$("#wfs").onclick=wfChat;$("#wfi").addEventListener("keydown",e=>{if(e.key==="Enter")wfChat()});
+$("#wfdone").onclick=()=>room.emit("wfdone");
+function buildWf(){const f=$("#wf"),dn=$("#wfdone"),I=S&&S.ph==="wf"&&S.wf;
+  if(!I){if(!f.hidden){f.hidden=true;$("#wfb").textContent="";$("#wfl").textContent=""}dn.hidden=true;myRole=null;wfSig="";wfK="";wfSel="";wfGal={};document.body.classList.remove("wfon");return}
+  const sig=I.k+I.st;if(sig!==wfSig){wfSig=sig;wfK="";
+    if(I.st==="role"){wfGal={};se("start")}else if(I.st==="draw")se(I.dr===me?"start":"turn");
+    else if(I.st==="vote"){wfSel="";se("turn")}else if(I.st==="guess")se("turn");
+    else if(I.st==="res"){if(I.win==="vil")blackout("🎉 村人の勝利！");else se("reveal")}}
+  dn.hidden=!(I.st==="draw"&&I.dr===me);
+  const show=I.st!=="draw";f.hidden=!show;document.body.classList.toggle("wfon",show);
+  if(!show)return;
+  f.classList.add("full");$("#wfc").style.display=(I.st==="rule"||I.st==="role")?"none":"";
+  const key=JSON.stringify([I,myRole,me,wfSel,Object.keys(wfGal)]);if(key===wfK)return;wfK=key;
+  const b=$("#wfb"),keep={},ae=document.activeElement,fk=ae&&ae.dataset?ae.dataset.k:null;
+  b.querySelectorAll("input[data-k]").forEach(i=>{keep[i.dataset.k]=i.value});b.textContent="";
+  const nm=p=>(S.sc[p]||{}).n||"?";
+  const gal=mode=>{const g=mk("zg");(I.od||[]).filter(p=>I.ps.includes(p)).forEach(p=>{
+      const c=mk("zc"+(mode==="vote"&&wfSel===p?" sel":"")+(mode==="res"&&p===I.wolf?" bad":""));
+      if(wfGal[p]){const im=document.createElement("img");im.src=wfGal[p];im.onclick=()=>zZoom(wfGal[p]);c.appendChild(im)}else c.appendChild(mk("zq","…"));
+      c.appendChild(document.createTextNode((mode==="res"&&p===I.wolf?"🐺 ":"")+nm(p)+(p===me?"（あなた）":"")));
+      if(mode==="vote"&&p!==me){const bt=btn(wfSel===p?"✔ 投票中":"🐺 この人に投票");bt.style.cssText="width:100%;margin:4px 0 0;padding:6px;font-size:14px";bt.onclick=()=>{wfSel=p;se("like");room.emit("wfvote",{t:p})};c.appendChild(bt)}
+      if(mode==="res"||(mode==="guess"&&I.ex===p))c.appendChild(mk("sub",((I.tally&&I.tally[p])||0)+"票"));
+      g.appendChild(c)});return g};
+  b.appendChild(mk("ft","🐺 人狼モード　"+({rule:"ルール説明",role:"役割の確認",vote:"投票",guess:"人狼の逆転チャンス",res:"けっか"}[I.st]||"")));
+  if(I.st==="rule"){const c=mk("card");c.appendChild(mk("sub","ルール説明"));const ol=document.createElement("ol");ol.className="zr";WF_RULES.forEach(t=>{const li=document.createElement("li");li.textContent=t;ol.appendChild(li)});c.appendChild(ol);b.appendChild(c);
+    if(isHost){const g=btn("はじめる！");g.onclick=()=>{clearTimeout(H.zT);wfRole()};b.appendChild(g)}else b.appendChild(mk("sub","オーナーが始めるのを待っています…"))}
+  else if(I.st==="role"){const c=mk("card");c.style.textAlign="center";
+    if(myRole&&myRole.wolf){const t1=mk("","🐺 あなたは人狼です！");t1.style.cssText="font-family:var(--ui);font-size:26px;color:#c62828;margin:8px 0";c.append(t1,mk("sub","お題はわかりません。ほかの人の絵からお題を推理して、バレないように描こう。追放されても、お題を的中させれば逆転勝利！"))}
+    else if(myRole){const t1=mk("","あなたは村人です");t1.style.cssText="font-family:var(--ui);font-size:22px;margin:6px 0";const t2=mk("","");t2.textContent="お題： "+myRole.w;t2.style.cssText="font-family:var(--ui);font-size:30px;color:#e0666f;margin:6px 0";c.append(t1,t2,mk("sub","人狼にバレすぎないように、でも村人にはお題が伝わるように描こう。"))}
+    else c.appendChild(mk("sub","役割を受け取っています…"));
+    b.appendChild(c);
+    const ok=btn(I.rd.includes(me)?"✅ 確認ずみ　"+I.rd.length+"/"+I.ps.length+"人":"OK（確認した）　"+I.rd.length+"/"+I.ps.length+"人");ok.disabled=I.rd.includes(me);ok.onclick=()=>{se("like");room.emit("wfready")};b.appendChild(ok);
+    b.appendChild(mk("sub","ほかの人に画面を見られないように注意！ 全員が確認すると始まります。"));
+    if(isHost){const g=btn("いますぐ始める（オーナー用）");g.onclick=()=>wfDrawStart();b.appendChild(g)}}
+  else if(I.st==="vote"){
+    b.appendChild(mk("sub","全員の絵がそろいました。絵を見ながらチャットで相談して、人狼だと思う人の絵に投票！（投票ずみ "+I.vd.length+"/"+I.ps.length+"人・変更OK／絵をタップで拡大）"));
+    b.appendChild(gal("vote"));
+    if(isHost){const g2=btn("いますぐ集計（オーナー用）");g2.onclick=()=>wfTally();b.appendChild(g2)}}
+  else if(I.st==="guess"){const c=mk("card");c.style.textAlign="center";
+    const ex=mk("","");ex.textContent=nm(I.ex)+" さんが追放されました… 人狼でした！";ex.style.cssText="font-family:var(--ui);font-size:20px;margin:6px 0";c.appendChild(ex);b.appendChild(c);
+    b.appendChild(gal("guess"));
+    if(I.ex===me){const c2=mk("card");c2.style.textAlign="center";c2.appendChild(mk("sub","最後のチャンス！ 村人のお題を1回だけ予想できます"));
+      const inp=document.createElement("input");inp.dataset.k="wfg";inp.maxLength=30;inp.placeholder="お題はこれだ！";inp.value=keep.wfg||"";
+      const ok=btn("これで答える");const send=()=>{const t=inp.value.trim();if(t){ok.disabled=true;inp.disabled=true;room.emit("wfguess",{t})}};ok.onclick=send;inp.addEventListener("keydown",e=>{if(e.key==="Enter")send()});c2.append(inp,ok);b.appendChild(c2)}
+    else b.appendChild(mk("sub","人狼がお題を予想しています…"))}
+  else if(I.st==="res"){const c=mk("card");c.style.cssText="text-align:center;font-family:var(--ui);font-size:26px;line-height:1.4";
+    c.textContent=I.win==="vil"?"🎉 村人の勝利！":"🐺 人狼の勝利！";b.appendChild(c);
+    const why=I.why==="miss"?nm(I.ex)+" さんが追放されましたが、人狼ではありませんでした。":WF_WHY[I.why];
+    const c2=mk("card");c2.style.textAlign="center";c2.appendChild(mk("sub",why||""));
+    const t1=mk("","");t1.textContent="人狼： "+nm(I.wolf);t1.style.cssText="font-family:var(--ui);font-size:20px;margin:4px 0";
+    const t2=mk("","");t2.textContent="お題： "+I.word;t2.style.cssText="font-family:var(--ui);font-size:20px;margin:4px 0";c2.append(t1,t2);
+    if(I.gs){const t3=mk("","");t3.textContent="人狼の予想： "+I.gs+(I.why==="hit"?" ⭕":" ❌");t3.style.cssText="font-size:16px;font-weight:700;margin:4px 0";c2.appendChild(t3)}b.appendChild(c2);
+    b.appendChild(gal("res"));
+    const l=mk("card");l.appendChild(mk("sub","だれが誰に投票した？"));
+    I.ps.forEach(p=>{const r=mk("itr"+(p===I.wolf?" bad":"")),tx=mk("tx");tx.textContent=(p===I.wolf?"🐺 ":"")+nm(p)+" → "+(I.vt&&I.vt[p]?nm(I.vt[p]):"（棄権）");r.appendChild(tx);l.appendChild(r)});b.appendChild(l);
+    if(isHost){if(I.why==="hit"||I.why==="wrong"){const g1=btn("判定をひっくり返す（オーナー用）");g1.onclick=()=>wfFlip();b.appendChild(g1)}const g=btn("ロビーにもどる");g.onclick=()=>wfClose();b.appendChild(g)}
+    else b.appendChild(mk("sub","オーナーがロビーにもどすのを待っているよ"))}
+  if(fk){const e=b.querySelector('input[data-k="'+fk+'"]');if(e){e.focus();try{e.setSelectionRange(e.value.length,e.value.length)}catch(x){}}}}
+
+// 表示
+function addChat(d){const el=$("#chat"),r=document.createElement("div");
+  if(d.ok){r.className="ok";r.textContent="🎉 "+d.n+" が正解！"+(d.w?"　答え： "+d.w:"");flow(d.n+" 正解！！",1);blackout(d.n)}
+  else if(d.sys){r.className="sub";r.textContent=d.sys}else{r.textContent=d.n+"： "+d.t+(d.cl?"　惜しい！":"");if(d.cl){r.style.color="#e0666f";r.style.fontWeight="700"}flow(d.t,0,d.c,d.z)}
+  el.appendChild(r);el.scrollTop=el.scrollHeight;const il=$("#itol");if(il){il.appendChild(r.cloneNode(true));il.scrollTop=il.scrollHeight}const zl=$("#zil");if(zl){zl.appendChild(r.cloneNode(true));zl.scrollTop=zl.scrollHeight}const el2=$("#esl");if(el2){el2.appendChild(r.cloneNode(true));el2.scrollTop=el2.scrollHeight}const wl=$("#wdl");if(wl){wl.appendChild(r.cloneNode(true));wl.scrollTop=wl.scrollHeight}const fl=$("#wfl");if(fl){fl.appendChild(r.cloneNode(true));fl.scrollTop=fl.scrollHeight}}
+let lastRd="";
+function hintText(){const left=S.x?0:Math.ceil((S.t0+S.rem-Date.now())/1000);
+  if(S.md==="ch"){const a=[...("○".repeat(S.len))];Object.keys(S.hs||{}).forEach(i=>{a[i]=S.hs[i]});return a.join("")+"（"+S.len+"もじ）"}if(left>60)return "？？？";const a=[...("○".repeat(S.len))];if(left<=20&&a.length)a[0]=S.fc;return a.join("")+"（"+S.len+"もじ）"}
+function snapImg(){const t=document.createElement("canvas");t.width=960;t.height=640;const x=t.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,960,640);LC.forEach(c=>x.drawImage(c,0,0,960,640));return t.toDataURL("image/jpeg",.85)}
+function dl(u,n){const a=document.createElement("a");a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove()}
+function saveAll(){const ks=Object.keys(gal).map(Number).sort((a,b)=>a-b);if(!ks.length)return;
+  Promise.all(ks.map(k=>new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.src=gal[k].img}))).then(ims=>{
+    const t=document.createElement("canvas"),cols=4,rows=Math.ceil(ims.length/cols);t.width=cols*480;t.height=rows*320;const x=t.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,t.width,t.height);
+    ims.forEach((im,i)=>x.drawImage(im,(i%cols)*480,((i/cols)|0)*320,480,320));dl(t.toDataURL("image/png"),"oekaki-all.png")})}
+const mk=(c,t)=>{const e=document.createElement("div");e.className=c;if(t)e.textContent=t;return e};
+const btn=t=>{const b=document.createElement("button");b.textContent=t;b.style.width="100%";return b};
+function buildSv(){const ks=Object.keys(gal).map(Number).sort((a,b)=>a-b),key=ks.join(",")+"|"+galVer;if(key===svK)return;svK=key;const g=$("#sv");g.textContent="";if(!ks.length)return;
+  const t=mk("sub","📥 絵をタップすると、1枚ずつ保存できるよ"),grid=mk("");grid.style.cssText="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0";
+  ks.forEach(k=>{const im=document.createElement("img");im.src=gal[k].img;im.style.cssText="width:100%;border:2px solid #d9a15f;border-radius:6px";im.onclick=()=>dl(gal[k].img,"oekaki-"+(k+1)+".jpg");grid.appendChild(im)});
+  const b=btn("🖼 ぜんぶ1枚で保存");b.onclick=saveAll;g.append(t,grid,b)}
+function buildFin(){const f=$("#fin"),ph=S&&S.ph;
+  if(ph!=="end"&&ph!=="win"){if(!f.hidden){f.hidden=true;f.textContent="";finK=""}return}
+  const key=JSON.stringify([ph,S.vt,Object.keys(gal),S.on,galVer,RK]);if(key===finK)return;finK=key;f.hidden=false;f.textContent="";
+  const vt=S.vt||{},cnt={};Object.values(vt).forEach(k=>cnt[k]=(cnt[k]||0)+1);const mx=Math.max(0,...Object.values(cnt));
+  const ks=Object.keys(gal).map(Number).sort((a,b)=>a-b),h=mk("ft");f.appendChild(h);
+  if(ph==="end"){h.textContent="🎊 ゲーム終了！ 好きな絵に「いいね！」してね";
+    const grid=mk("fg");ks.forEach(k=>{const e=gal[k],box=mk("fi"+(vt[me]===k?" lk":"")+((e.drs||[e.dr]).includes(me)?" own":""));const im=document.createElement("img");im.src=e.img;box.append(im,mk("fc",e.n));
+      if(vt[me]===k)box.appendChild(mk("fh","❤️"));const sv=document.createElement("button");sv.textContent="💾";sv.style.cssText="position:absolute;left:2px;top:2px;padding:0 6px;font-size:14px";sv.onclick=ev=>{ev.stopPropagation();dl(e.img,"oekaki-"+(k+1)+".jpg")};box.appendChild(sv);if(!(e.drs||[e.dr]).includes(me))box.onclick=()=>{se("like");room.emit("vote",{k})};grid.appendChild(box)});f.appendChild(grid);
+    const sm=mk("fs");sm.innerHTML=(me in vt?"✅ いいね済み！ みんなを待っているよ（":"絵をタップして「いいね！」（自分の絵はえらべないよ）（")+Object.keys(vt).length+"/"+(S.on||[]).length+"人）　あと<b id=\"fin-t\">-</b>秒";f.appendChild(sm);
+    if(isHost){const b=btn("いいねを締め切る");b.onclick=()=>finishVote();f.appendChild(b)}
+  }else{h.textContent=mx?"🏆 いいね！がいちばん多かった絵":"いいね！はありませんでした";
+    const wins=ks.filter(k=>mx&&cnt[k]===mx),grid=mk("fg w");
+    wins.forEach(k=>{const e=gal[k],box=mk("fi lk"),im=document.createElement("img");im.src=e.img;box.append(im,mk("fc",e.n+"さんの『"+e.w+"』　❤️ "+cnt[k]+"いいね！"));grid.appendChild(box)});f.appendChild(grid);
+    const rk=mk("rk");rk.appendChild(mk("","🏅 ランキング"));Object.values(S.sc).sort((a,b)=>b.s-a.s).slice(0,6).forEach((x,i)=>rk.appendChild(mk("",(["🥇","🥈","🥉"][i]||(i+1)+"位")+" "+x.n+"　"+x.s+(S.md==="cr"?"円":"点"))));f.appendChild(rk);const rg=mk("rkgrid");rkFill(rg);f.appendChild(rg);
+    const sm=mk("fs");sm.innerHTML="あと<b id=\"fin-t\">8</b>秒でスタート画面にもどるよ";f.appendChild(sm);
+    const row=mk("row");if(wins.length){const b=btn("🏆 優勝の絵を保存");b.onclick=()=>dl(gal[wins[0]].img,"oekaki-best.jpg");row.appendChild(b)}const b2=btn("🖼 ぜんぶ1枚で保存");b2.onclick=saveAll;row.appendChild(b2);f.appendChild(row)}}
+function slashSnd(){const a=ac();if(!a)return;const t=a.currentTime,n=Math.floor(a.sampleRate*.35),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);
+  const s=a.createBufferSource();s.buffer=b;const f=a.createBiquadFilter();f.type="highpass";f.frequency.setValueAtTime(1500,t);f.frequency.exponentialRampToValueAtTime(7000,t+.25);
+  const g=a.createGain();g.gain.value=.5;s.connect(f);f.connect(g);g.connect(mg());s.start(t);tone(2400,.02,.4,.08,"triangle");tone(1200,.22,.5,.1,"sawtooth")}
+function slashFx(url){const st=$("#stage");slashSnd();
+  const A=document.createElement("div"),B=document.createElement("div"),L=document.createElement("div"),F=document.createElement("div");
+  const base="position:absolute;inset:0;z-index:9;pointer-events:none;background:url("+url+") center/100% 100%;transition:transform .6s cubic-bezier(.2,.7,.3,1),opacity .6s;";
+  A.style.cssText=base+"clip-path:polygon(0 0,100% 0,100% 35%,0 75%)";B.style.cssText=base+"clip-path:polygon(0 75%,100% 35%,100% 100%,0 100%)";
+  const ang=Math.atan2(-.4*st.clientHeight,st.clientWidth)*180/Math.PI;
+  L.style.cssText="position:absolute;left:-10%;width:120%;top:55%;height:7px;z-index:10;pointer-events:none;background:linear-gradient(90deg,transparent,#ff3df2,#fff,#ff3df2,transparent);box-shadow:0 0 22px 8px #ff3df2;transform:rotate("+ang+"deg) scaleX(0);transition:transform .16s ease-out,opacity .3s";
+  F.style.cssText="position:absolute;inset:0;z-index:11;pointer-events:none;background:#fff;opacity:0;transition:opacity .5s";
+  st.append(A,B,L,F);
+  setTimeout(()=>{L.style.transform="rotate("+ang+"deg) scaleX(1)"},20);
+  setTimeout(()=>{F.style.transition="none";F.style.opacity=.9;requestAnimationFrame(()=>{F.style.transition="opacity .5s";F.style.opacity=0});
+    A.style.transform="translate(-4%,-14%) rotate(-5deg)";A.style.opacity=0;B.style.transform="translate(4%,14%) rotate(5deg)";B.style.opacity=0;L.style.opacity=0},230);
+  setTimeout(()=>[A,B,L,F].forEach(e=>e.remove()),1000)}
+function showGem(){const g=document.createElement("div");g.className="gem";g.textContent="+60秒";document.body.appendChild(g);setTimeout(()=>g.remove(),3200)}
+function playExtra(){const v=document.createElement("video");v.src="/extra.mp4";v.playsInline=true;v.volume=vol;let done=false;
+  v.style.cssText="position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:18;pointer-events:none;opacity:.12;transition:opacity 3s linear;background:#000";document.body.appendChild(v);
+  const end=()=>{if(done)return;done=true;v.style.transition="opacity .5s";v.style.opacity=0;setTimeout(()=>v.remove(),600);showGem()};v.onended=end;v.onerror=end;
+  v.play().then(()=>requestAnimationFrame(()=>{v.style.opacity=1})).catch(end)}
+function myTurnSnd(){try{const a=new Audio("/myturn.mp3");a.volume=Math.min(1,.8*vol);a.play().catch(()=>{})}catch(e){}}
+function startSnd(){try{const a=new Audio("/start.mp3");a.volume=Math.min(1,.3*vol);a.play().catch(()=>{})}catch(e){}}
+function buildAg(){const f=$("#ag");
+  if(!(S&&S.ph==="allgood")){if(agOn){agOn=false;cancelAnimationFrame(agRaf);f.hidden=true;f.textContent="";f.style.cssText=""}return}
+  if(agOn)return;agOn=true;f.hidden=false;f.textContent="";
+  const v=document.createElement("video");v.src="/allgood.mp4";v.playsInline=true;v.volume=vol;f.appendChild(v);
+  const e=gal[S.ag],im=document.createElement("img");if(e)im.src=e.img;f.appendChild(im);
+  const tx=document.createElement("div");tx.className="agt";tx.textContent="ALL GOOD";f.appendChild(tx);
+  v.play().catch(()=>{});const t0=performance.now();
+  const loop=()=>{const t=(performance.now()-t0)/1000;let o=0,sc=.5;
+    if(t>=10.5){const p=Math.min(1,(t-10.5)/13.17);o=.08+.92*p;sc=.5+.5*p}
+    im.style.opacity=e?o:0;im.style.transform="translate(-50%,-50%) scale("+sc+")";
+    tx.style.opacity=t>=23.67?Math.min(1,(t-23.67)/.8):0;
+    if(t>=28.67)f.style.background="radial-gradient(circle,#3a2600,#000)";
+    if(t>=30.5)f.style.opacity=Math.max(0,1-(t-30.5)/2);
+    agRaf=requestAnimationFrame(loop)};loop()}
+function render(){if(!room)return;document.body.classList.toggle("horror",!!(S&&S.sm));
+  if(S&&S.ph==="reveal"&&!S.rush&&galKey!==S.rd){galKey=S.rd;galVer++;gal[S.rd-1]={img:snapImg(),w:S.w,dr:S.dr,drs:S.drs||[S.dr],n:(S.drs||[S.dr]).map(p=>(S.sc[p]||{}).n||"?").join("＆")}}
+  buildFin();buildAg();buildCrFx();buildIto();buildZi();buildEs();buildWd();buildWf();xbarSync();rareSnd();seCheck();const ps=room.peers();const an=$("#ans");an.hidden=!(S&&S.ph==="reveal");an.textContent="正解："+((S&&S.w)||"");
+  const pl=S&&S.ph!=="lobby"&&S.ph!=="end"&&S.ph!=="win"&&S.ph!=="allgood";$("#wait").hidden=pl;$("#hd").hidden=!pl;$("#right").hidden=false;$("#gs").placeholder=free()?"メッセージを入力":"答えを入力";$("#gb").textContent=free()?"送信":"答える";$("#tools").hidden=!(free()||(pl&&isDr(me)&&S.ph==="draw")||(zPriv()&&!zSub)||esDraw()||(wdPriv()&&!wdSub)||wfDraw());const dt=!free()&&!$("#tools").hidden,tlE=$("#tools"),dk=$("#dock"),plE=$("#pls");if(dt){if(tlE.parentNode!==dk)dk.insertBefore(tlE,plE)}else if(tlE.parentNode===dk)dk.parentNode.insertBefore(tlE,dk);plE.classList.toggle("mini",dt);plE.hidden=plsOff;
+  if(!pl){$("#gbox").hidden=false;$("#rx").hidden=true;$("#rr").hidden=true;$("#coopb").hidden=true;$("#tl2").hidden=!isHost;$("#mdl").hidden=!isHost;if(isHost&&H)$("#md").value=H.mode||"n";$("#ttx").textContent=isHost?"":"制限時間： "+(((S&&S.tt)||180000)/1000)+"秒"+(S&&S.md==="cr"?"　🎰モード： CRおえ林":"")+(S&&S.md==="ito"?"　🃏モード： ito":"")+(S&&S.md==="zi"?"　🎨モード： 全員一致":"")+(S&&S.md==="es"?"　✏️モード： 絵しりとり":"")+(S&&S.md==="wd"?"　🕵️モード： 誰の絵":"")+(S&&S.md==="wf"?"　🐺モード： 人狼":"")+(S&&S.md==="ch"?"　🌀モード： 混沌お題":"")+(S&&(S.np||S.nl)?"　ジャンルOFF："+(S.np?"人物 ":"")+(S.nl?"場所":""):"")+(S&&S.ts?"　🧪テストモード（ランキングに載りません）":"")+(S&&S.sm?"　📺配信モード":"");$("#gnl").hidden=!isHost;$("#tsl").hidden=!isHost;if(isHost&&H)$("#ts").checked=!!H.test;$("#stl").hidden=!isHost;if(isHost&&H)$("#stm").checked=!!H.stream;$("#tsb").hidden=true;if(isHost&&H){$("#gp").checked=!H.noP;$("#gl").checked=!H.noL}$("#crb").hidden=true;const end=S&&S.ph==="end";buildSv();
+    $("#wtxt").textContent=(end?"🏆 おしまい！ スコアを見てね":"ともだちを待っています… "+ps.length+" 人（待っている間は、下でみんなで自由に描けるよ）")+(hostPeer?"":"（ホスト不在）");
+    $("#share").textContent="ルームコード： "+code+(S&&S.ow&&S.sc[S.ow]?"　🔑オーナー： "+S.sc[S.ow].n:"");
+    const ow=$("#otx");ow.hidden=!(isHost&&(!S||S.ph==="lobby"));if(!ow.hidden){const others=room.peers().filter(p=>p.peer!==me),k=others.map(p=>p.peer+":"+(p.presence.name||"?")).join("|");if(k!==ow.dataset.k){ow.dataset.k=k;const sel=$("#ots");sel.textContent="";others.forEach(p=>{const o=document.createElement("option");o.value=p.peer;o.textContent=p.presence.name||"?";sel.appendChild(o)})}}
+    $("#pc").textContent=S&&S.pc?"追加されたお題： "+S.pc+" こ":"";
+    $("#ol").hidden=!isHost;
+    const b=$("#start");b.hidden=!isHost;const mn=(S&&(S.md==="wd"||S.md==="wf"))?3:2;b.disabled=ps.length<mn;b.textContent=end?"もういちど遊ぶ":(ps.length<mn?mn+"人以上で開始できます":"ゲームスタート")}
+  if(pl){const dr=isDr(me);$("#rx").hidden=dr;$("#rr").hidden=!(dr&&S.ph==="draw"&&!S.rr);const cb=$("#coopb"),co=S.drs&&S.drs.length>1;$("#tsb").hidden=!S.ts;const crb=$("#crb");if(S.md==="cr"&&(S.ph==="draw"||S.ph==="reveal")){crb.hidden=false;if(S.rush){crb.className="rush";crb.innerHTML='<span class="rare">絵を伝えられればラッシュ継続！？</span><small>継続数 '+(S.streak|0)+"</small>"}else{crb.className="cr";crb.textContent="🎰 CRおえ林"}}else crb.hidden=true;
+  cb.hidden=!co;if(co)cb.textContent="🤝 協力プレイ： "+S.drs.map(p=>(S.sc[p]||{}).n||"?").join(" ＆ ")+" が描いています";$("#rare").hidden=!S.rare;$("#rn").textContent=Math.max(0,S.tot-S.rd+1);
+    $("#hint").textContent=S.ph==="wf"?wfHint():S.ph==="wd"?wdHint():S.ph==="es"?esHint():S.ph==="zi"?zHint():S.ph==="reveal"?"答え： "+(S.w||""):dr?"お題： "+(myWord||"…"):hintText();
+    $("#gbox").hidden=false;$("#gs").placeholder=canGuess()?"答えを入力":"チャット";$("#gb").textContent=canGuess()?"答える":"送信";
+    if(S.ph==="draw"&&!dr&&S.cor.includes(me))$("#hint").textContent="正解！ 🎉"}
+  const sc=$("#pls");const ents=S?Object.entries(S.sc).filter(([p])=>!S.on||S.on.includes(p)):[];const mx=Math.max(0,...ents.map(e=>e[1].s));
+  const ck=JSON.stringify([ents.map(([p,x])=>[p,x.n,x.s,x.av]),S&&S.ph,S&&(S.drs||S.dr),S&&S.cor,S&&S.of,S&&S.on,S&&S.ow,S&&S.sk,me,mx]);if(ck!==cardKey){cardKey=ck;sc.textContent="";
+  ents.forEach(([p,x])=>{const r=document.createElement("div");r.className="pc"+(p===me?" me":"")+((S.ph==="draw"||S.ph==="es"||S.ph==="wf")&&isDr(p)?" dr":"")+(S.cor&&S.cor.includes(p)?" ok":"")+(S.of&&S.of.includes(p)?" off":"");
+    const av=document.createElement("div");av.className="av";const fb=AV[(parseInt(p.replace(/\D/g,""))||0)%AV.length];if(x.av){const im=document.createElement("img");im.src="/av"+x.av+".jpg"+"?v=3";im.onerror=()=>{im.remove();av.textContent=fb};av.appendChild(im)}else av.textContent=fb;
+    const nm=document.createElement("div");nm.className="nm";nm.textContent=(S.ph==="end"&&x.s===mx&&mx>0?"👑":"")+x.n+(S.on&&!S.on.includes(p)?"（退出）":(S.of&&S.of.includes(p)?"（離席中）":""));
+    const pt=document.createElement("div");pt.className="pt";pt.textContent=x.s+(S.md==="cr"?"円":(S.md==="ito"||S.md==="zi"||S.md==="es"||S.md==="wd")?"回":S.md==="wf"?"勝":"点");r.append(av,nm,pt);
+    if(S.ow===p){const o=document.createElement("div");o.className="pt";o.style.cssText="font-size:9px;background:#ffd54a;margin-top:2px";o.textContent="🔑オーナー";r.appendChild(o)}
+    if(S.sk&&S.sk.includes(p)){const o=document.createElement("div");o.className="pt";o.style.cssText="font-size:9px;background:#ddd;margin-top:2px";o.textContent="💤描き手拒否";r.appendChild(o)}
+    sc.appendChild(r)})}
+  
+  if(S&&pl&&S.ph==="draw"&&lastRd!==S.tid){lastRd=S.tid;ops=[];opMap={};redo=[];Object.values(curEls).forEach(c=>c.el.style.display="none");if(S.gn!==lastGn){lastGn=S.gn;gal={};galKey=0;galVer++}setZoom(1);if(isDr(me))myTurnSnd();else se(S.rd===1?"start":"turn");addChat({sys:(S.rush?"🎰 ラッシュ（継続数"+S.streak+"）： ":"第"+S.rd+"ラウンド： ")+(S.drs&&S.drs.length>1?"🤝協力プレイ！ "+S.drs.map(p=>(S.sc[p]||{}).n||"?").join("＆")+" が1枚の絵を描くよ！":(S.sc[S.dr]?S.sc[S.dr].n:"?")+" さんが描くよ！")+(S.rare?" ✨レアお題！":"")});clearCv()}
+  fitStage()}
+function tick(){if(!S||S.ph==="lobby"){$("#tm").textContent="--";return}
+  $("#tm").textContent=Math.max(0,Math.ceil((S.t0+S.rem-Date.now())/1000));
+  if(S.ph==="draw"&&!isDr(me)&&!S.cor.includes(me))$("#hint").textContent=hintText();const lf=Math.ceil((S.t0+S.rem-Date.now())/1000);if(S.ph==="draw"&&lf<=20&&lf>0&&lf!==lastTick){lastTick=lf;tone(lf<=5?1320:880,0,.12,lf<=5?.5:.3,"square")}if(S.ph==="draw"&&lf<=5&&lf>0&&lf!==lastBig){lastBig=lf;const c=$("#cdn");c.textContent=lf;c.classList.remove("on");void c.offsetWidth;c.classList.add("on")}const ft=$("#fin-t");if(ft)ft.textContent=Math.max(0,lf)}
+$("#tr").oninput=e=>{if(isHost){H.time=+e.target.value*1000;$("#tv").textContent=e.target.value;bc()}};
+$("#start").onclick=()=>{if(isHost){H.only=$("#oc").checked;if(H.mode==="ito")itoStart();else if(H.mode==="zi")ziStart();else if(H.mode==="es")esStart();else if(H.mode==="wd")wdStart();else if(H.mode==="wf")wfStart();else if(H.mode==="ch"){if(!(H.chaos&&H.chaos.length)){addChat({sys:"⚠ chaos.txt が読み込めていません（GitHubに chaos.txt を追加してください）"});return}startGame()}else startGame()}};
+$("#ab").onclick=()=>{const t=$("#aw").value;if(t.trim()){room.emit("addw",{t});$("#aw").value="";addChat({sys:"お題を追加したよ"})}};
+function sendGuess(){const t=$("#gs").value.trim();if(!t)return;$("#gs").value="";room.emit(canGuess()?"guess":"msg",{t,c:$("#fc").value,z:+$("#fz").value})}
+$("#gb").onclick=sendGuess;$("#gs").addEventListener("keydown",e=>{if(e.key==="Enter")sendGuess()});
+
+// お絵かき
+const COL="#222222,#8d6e63,#e53935,#ff7043,#fb8c00,#fdd835,#c6e03b,#43a047,#00897b,#29b6f6,#1e88e5,#3949ab,#8e24aa,#ec407a,#ffcdd2,#ffffff".split(",");
+let col=COL[0],tool="p",layer=1,pressOn=true,pressSeen=false;
+const W={p:6,m:16,l:6,e:24};
+const w2t=w=>Math.round(1000*Math.cbrt(Math.max(0,(w-0.5)/299.5))),t2w=t=>Math.round((0.5+299.5*Math.pow(t/1000,3))*10)/10;
+const TL=[["h","✋移動"],["p","✏️ペン"],["m","🖍マーカー"],["l","➖直線"],["f","🪣塗りつぶし"],["e","🧽消しゴム"]];
+(function(){const P=$("#pal"),T=$("#tl");
+  COL.forEach(c=>{const b=document.createElement("button");b.className="sw";b.style.background=c;b.onclick=()=>{col=c;if(tool==="e")tool="p";sync()};P.appendChild(b)});
+  const ci=document.createElement("input");ci.type="color";ci.style.cssText="width:34px;height:30px;padding:0;margin:0;border:0";ci.oninput=()=>{col=ci.value;if(tool==="e")tool="p";sync()};P.appendChild(ci);
+  TL.forEach(([k,l])=>{const b=document.createElement("button");b.className="tb";b.dataset.k=k;b.textContent=l;b.onclick=()=>{tool=k;sync()};T.appendChild(b)});
+  [1,2,3].forEach(z=>{const b=document.createElement("button");b.className="tb";b.textContent="🔍×"+z;b.onclick=()=>setZoom(z);T.appendChild(b)});
+  const k=document.createElement("button");k.className="tb";k.textContent="🗑この層を消す";k.onclick=()=>{const id=me+"-c"+(++sid);opAdd({t:"c",id,owner:me,l:layer,u:false});redo=[];const fx=Math.random()<0.1,url=fx?snapImg():null;clearLayer(layer);room.emit("clear",{u:1,l:layer,fx:fx?1:0,id});if(url)slashFx(url)};T.appendChild(k);
+  
+  ["下","中","上"].forEach((n,i)=>{const b=document.createElement("button");b.className="tb";b.dataset.l=i;b.textContent="🗂"+n+"層";b.onclick=()=>{layer=i;sync()};T.appendChild(b)});
+  const u=document.createElement("button");u.className="tb";u.textContent="↩️ 一手戻る";u.onclick=undo;T.insertBefore(u,T.firstChild);const ry=document.createElement("button");ry.className="tb";ry.textContent="↪️ やり直し";ry.onclick=redoOp;T.insertBefore(ry,u.nextSibling);const pb=document.createElement("button");pb.className="tb on";const pbl=()=>{pb.textContent=!pressOn?"✒️筆圧:OFF":pressSeen?"✒️筆圧:ON（検知OK）":"✒️筆圧:ON（ペン待ち）";pb.classList.toggle("on",pressOn)};pbl();window.pbSet=pbl;pb.onclick=()=>{pressOn=!pressOn;pbl()};T.insertBefore(pb,ry.nextSibling);
+  window.sync=()=>{P.querySelectorAll(".sw").forEach((b,i)=>b.classList.toggle("on",tool!=="e"&&COL[i]===col));T.querySelectorAll("[data-k]").forEach(b=>b.classList.toggle("on",b.dataset.k===tool));T.querySelectorAll("[data-l]").forEach(b=>b.classList.toggle("on",+b.dataset.l===layer));const wt=W[tool]!=null?tool:"p";$("#rw").value=w2t(W[wt]);$("#rwn").value=W[wt]};sync()})();
+const LP={};
+let lastRareTid=-1;
+function rareSnd(){if(S&&S.ph==="draw"&&S.rare&&S.tid!==lastRareTid&&S.rem>=(S.tt||180000)-6000){lastRareTid=S.tid;startSnd()}}
+const free=()=>!S||S.ph==="lobby"||S.ph==="end"||S.ph==="win"||S.ph==="allgood";
+const isDr=p=>!!S&&(S.drs?S.drs.includes(p):S.dr===p);
+const canGuess=()=>!free()&&!!S&&S.ph==="draw"&&!isDr(me)&&!S.cor.includes(me);
+const can=()=>free()||(S&&S.ph==="draw"&&isDr(me))||(zPriv()&&!zSub)||esDraw()||(wdPriv()&&!wdSub)||wfDraw();
+let stk=[],ops=[],opMap={},redo=[],rc=0;
+function pushSnap(){}
+function opAdd(o){ops.push(o);opMap[o.id]=o}
+function opStroke(id,owner,d){let o=opMap[id];if(!o){o={t:"s",id,owner,c:d.c,w:d.w,a:d.a,l:d.y||0,er:d.er||0,k:d.k,pa:d.pa,p:[],q:[],u:false,live:true};opAdd(o)}
+  for(let i=0;i<d.p.length;i+=2){o.p.push(d.p[i],d.p[i+1]);o.q.push(d.q&&d.q[i/2]?d.q[i/2]:d.w)}
+  if(d.e)o.live=false;return o}
+function replay(){for(const k in LP)delete LP[k];document.querySelectorAll("#zin .lv").forEach(e=>e.remove());clearCv();
+  for(const o of ops){if(o.u)continue;
+    if(o.t==="s"&&o.p.length)drawPts({s:"R"+(++rc),c:o.c,w:o.w,a:o.a,y:o.l,er:o.er,k:o.k,pa:o.pa,p:o.p,q:o.q,e:1});
+    else if(o.t==="f")fillAt(o.x,o.y,o.c,o.l,o.a);
+    else if(o.t==="c")clearLayer(o.l)}
+  for(const o of ops){if(o.t==="s"&&o.live&&!o.u&&o.a>=1&&o.p.length)LP[o.id]=[o.p[o.p.length-2],o.p[o.p.length-1]]}}
+function undo(){if(!can())return;for(let i=ops.length-1;i>=0;i--){const o=ops[i];if(o.owner===me&&!o.u){o.u=true;redo.push(o.id);replay();room.emit("undo",{id:o.id});return}}}
+function redoOp(){if(!can()||!redo.length)return;const id=redo.pop(),o=opMap[id];if(!o)return;o.u=false;replay();room.emit("redo",{id})}
+addEventListener("keydown",e=>{const a=document.activeElement||{},tg=a.tagName||"";
+  if(tg==="TEXTAREA"||tg==="SELECT"||(tg==="INPUT"&&!/^(range|color|checkbox|button)$/.test(a.type||"")))return;
+  const c=e.code||"",k=(e.key||"").toLowerCase();
+  if(e.ctrlKey||e.metaKey){if(c==="KeyZ"&&!e.shiftKey){e.preventDefault();undo()}else if(c==="KeyY"||(c==="KeyZ"&&e.shiftKey)){e.preventDefault();redoOp()}return}
+  if(e.altKey)return;if(c==="KeyE"||k==="e"){tool="e";sync()}else if(c==="KeyB"||k==="b"){tool="p";sync()}});
+document.addEventListener("pointerdown",e=>{if(e.target.closest&&e.target.closest("button,label.tb")){tone(700,0,.06,.07,"square");if(navigator.vibrate)navigator.vibrate(12)}});
+function hueOf(h){const c=parseInt(h.slice(1),16),r=(c>>16)/255,g=(c>>8&255)/255,b=(c&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;if(d<.08)return 60;let H=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;H=Math.round(H*60);return H<0?H+360:H}
+function drawPts(d){const l=d.y||0,x=LX[l];x.save();x.lineCap="round";x.lineJoin="round";
+  x.globalCompositeOperation=(d.er&&l>0)?"destination-out":"source-over";
+  if(d.a<1){let st=LP[d.s];
+    if(!st){const c=document.createElement("canvas");c.width=GW;c.height=GH;c.className="ly lv";c.style.opacity=d.a;const c2=c.getContext("2d");c2.lineCap="round";c2.lineJoin="round";
+      let sty=d.c;if(d.k==="m"){const hh=hueOf(d.c),g=c2.createLinearGradient(0,0,GW,GH);[[0,75],[.25,50],[.5,85],[.75,48],[1,75]].forEach(([o,l])=>g.addColorStop(o,"hsl("+hh+",100%,"+l+"%)"));sty=g;c2.shadowColor="hsl("+hh+",100%,60%)";c2.shadowBlur=12}
+      c2.strokeStyle=sty;c2.fillStyle=sty;c2.lineWidth=d.w;st=LP[d.s]={c,c2,last:null};if(!d.e)$("#zin").appendChild(c)}
+    for(let i=0;i<d.p.length;i+=2){const px=d.p[i],py=d.p[i+1],wi=(d.q&&d.q[i/2])||d.w;st.c2.lineWidth=wi;if(st.last){st.c2.beginPath();st.c2.moveTo(st.last[0],st.last[1]);st.c2.lineTo(px,py);st.c2.stroke()}else{st.c2.beginPath();st.c2.arc(px,py,wi/2,0,7);st.c2.fill()}st.last=[px,py]}
+    if(d.e){x.globalAlpha=d.a;x.drawImage(st.c,0,0);if(st.c.parentNode)st.c.remove();delete LP[d.s]}
+    x.restore();return}
+  if(LP[d.s]===undefined)pushSnap(l);
+  x.globalAlpha=d.a;x.strokeStyle=d.c;x.fillStyle=d.c;x.lineWidth=d.w;let q=LP[d.s];
+  for(let i=0;i<d.p.length;i+=2){const px=d.p[i],py=d.p[i+1],wi=(d.q&&d.q[i/2])||d.w;x.lineWidth=wi;
+    if(d.k==="c"){const pa=d.pa||1;x.globalAlpha=pa*.85;x.lineWidth=Math.max(1.5,wi*.7);if(q){x.beginPath();x.moveTo(q[0],q[1]);x.lineTo(px,py);x.stroke()}else{x.beginPath();x.arc(px,py,Math.max(.8,wi*.35),0,7);x.fill()}}
+    else if(q){x.beginPath();x.moveTo(q[0],q[1]);x.lineTo(px,py);x.stroke()}else{x.beginPath();x.arc(px,py,wi/2,0,7);x.fill()}q=[px,py]}
+  LP[d.s]=d.e?null:q;x.restore()}
+function fillAt(x,y,hex,l,al){l=l||0;al=al==null?1:Math.max(.05,Math.min(1,+al||1));pushSnap(l);
+  const tc=TC.getContext("2d");tc.clearRect(0,0,GW,GH);LC.forEach(c=>tc.drawImage(c,0,0));
+  const d=tc.getImageData(0,0,GW,GH).data,i0=(y*GW+x)*4,t=[d[i0],d[i0+1],d[i0+2]];
+  const c=parseInt(hex.slice(1),16),r=c>>16,g=c>>8&255,b=c&255;
+  const v=new Uint8Array(GW*GH),st=[x,y];
+  while(st.length){const yy=st.pop(),xx=st.pop();if(xx<0||yy<0||xx>=GW||yy>=GH)continue;const p=yy*GW+xx;if(v[p])continue;const i=p*4;
+    if(Math.abs(d[i]-t[0])+Math.abs(d[i+1]-t[1])+Math.abs(d[i+2]-t[2])>90)continue;
+    v[p]=1;st.push(xx+1,yy,xx-1,yy,xx,yy+1,xx,yy-1)}
+  for(let it=0;it<3;it++){const add=[];for(let p=0;p<GW*GH;p++){if(v[p])continue;const xx=p%GW,yy=(p/GW)|0;
+    if((xx>0&&v[p-1])||(xx<GW-1&&v[p+1])||(yy>0&&v[p-GW])||(yy<GH-1&&v[p+GW])){const i=p*4;if(d[i]+d[i+1]+d[i+2]>330)add.push(p)}}
+    add.forEach(p=>{v[p]=1})}
+  const lx=LX[l],la=lx.getImageData(0,0,GW,GH),da=la.data;
+  for(let p=0;p<GW*GH;p++)if(v[p]){const i=p*4,ea=da[i+3]/255,oa=al+ea*(1-al);
+    da[i]=(r*al+da[i]*ea*(1-al))/oa;da[i+1]=(g*al+da[i+1]*ea*(1-al))/oa;da[i+2]=(b*al+da[i+2]*ea*(1-al))/oa;da[i+3]=oa*255}
+  lx.putImageData(la,0,0)}
+let zm=1,zx=0,zy=0,pan=null;
+function applyZ(){const W=$("#stage").clientWidth,Hh=W/1.5;zx=Math.min(0,Math.max(W-W*zm,zx));zy=Math.min(0,Math.max(Hh-Hh*zm,zy));$("#zin").style.transform="translate("+zx+"px,"+zy+"px) scale("+zm+")"}
+function setZoom(z){const W=$("#stage").clientWidth,Hh=W/1.5,cx0=(W/2-zx)/zm,cy0=(Hh/2-zy)/zm;zm=z;zx=W/2-cx0*z;zy=Hh/2-cy0*z;applyZ()}
+let cur=null,buf=[],ft=null,sid=0,snap=null,p0=null;
+const cv=LC[0];
+function rect(){return cvRect||(cvRect=cv.getBoundingClientRect())}
+function pt(e){const r=rect();return[Math.max(0,Math.min(GW-1,Math.round((e.clientX-r.left)/r.width*GW))),Math.max(0,Math.min(GH-1,Math.round((e.clientY-r.top)/r.height*GH)))]}
+function outside(e){const r=rect(),x=(e.clientX-r.left)/r.width*GW,y=(e.clientY-r.top)/r.height*GH;return x<0||y<0||x>GW-1||y>GH-1}
+function flush(end){if(!cur)return;
+  if(cur.k!=="l"&&(buf.length||end)){const d={s:cur.s,c:cur.c,w:cur.w,a:cur.a,y:cur.l,er:cur.er,k:cur.k,pa:cur.pa,p:buf,e:end?1:0};if(cur.qb&&cur.qb.some(v=>v!==cur.w))d.q=cur.qb.map(v=>Math.round(v*10)/10);cur.qb=[];buf=[];room.emit("stroke",d)}
+  if(end){clearInterval(ft);cur=null}}
+let ptDown=false;
+function prW(e,c){if(!pressOn||c.k==="l")return c.w;const p=e.pressure,real=e.pointerType==="pen"||(p>0&&p!==.5&&p!==1);if(!real)return c.w;if(!pressSeen){pressSeen=true;if(window.pbSet)window.pbSet()}const pr=Math.max(p,.02);c.sp=c.sp==null?pr:c.sp+(pr-c.sp)*.45;return Math.max(Math.min(c.w,.8),c.w*(.03+1.15*Math.pow(c.sp,1.7)))}
+function beginStroke(e,x,y){const s=style();cur={s:me+"-"+(++sid),k:tool,l:layer,er:tool==="e"?1:0,qb:[],sp:null,...s};
+  if(tool==="l"){snap=LX[layer].getImageData(0,0,GW,GH);p0=[x,y];return}
+  const w0=prW(e,cur);cur.qb=[w0];
+  opStroke(cur.s,me,{c:cur.c,w:cur.w,a:cur.a,y:cur.l,er:cur.er,k:cur.k,pa:cur.pa,p:[x,y],q:[w0],e:0});redo=[];
+  drawPts({s:cur.s,c:cur.c,w:w0,a:cur.a,y:cur.l,er:cur.er,k:cur.k,pa:cur.pa,p:[x,y],e:0});buf.push(x,y);ft=setInterval(()=>flush(false),70)}
+function style(){const a=+$("#ra").value/100;
+  if(tool==="m")return{c:col,w:W.m,a:a*.5};
+  if(tool==="e")return{c:"#ffffff",w:W.e,a:1};
+  return{c:col,w:W[tool]!=null?W[tool]:W.p,a:a}}
+cv.addEventListener("pointerdown",e=>{cvRect=null;if(!can())return;if(tool==="h"){pan={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);return}const[x,y]=pt(e);
+  if(tool==="f"){const al=+$("#ra").value/100,id=me+"-f"+(++sid);opAdd({t:"f",id,owner:me,x,y,c:col,l:layer,a:al,u:false});redo=[];fillAt(x,y,col,layer,al);room.emit("fill",{x,y,c:col,l:layer,a:al,id});return}
+  cv.setPointerCapture(e.pointerId);ptDown=true;beginStroke(e,x,y)});
+cv.addEventListener("pointermove",e=>{if(pan){zx+=e.clientX-pan.x;zy+=e.clientY-pan.y;pan={x:e.clientX,y:e.clientY};applyZ();return}if(!ptDown)return;
+  if(!can()){ptDown=false;return}
+  const list=(e.getCoalescedEvents&&e.getCoalescedEvents().length)?e.getCoalescedEvents():[e];
+  for(const ev of list){
+    if(outside(ev)){if(cur&&cur.k!=="l")endStroke();continue}
+    const[x,y]=pt(ev);
+    if(!cur){if(tool!=="l")beginStroke(ev,x,y);continue}
+    if(cur.k==="l"){const lx=LX[cur.l];lx.putImageData(snap,0,0);lx.save();lx.globalAlpha=cur.a;lx.strokeStyle=cur.c;lx.lineWidth=cur.w;lx.lineCap="round";lx.beginPath();lx.moveTo(p0[0],p0[1]);lx.lineTo(x,y);lx.stroke();lx.restore();cur.lq=[x,y];continue}
+    const w1=prW(ev,cur);cur.qb.push(w1);
+    opStroke(cur.s,me,{c:cur.c,w:cur.w,a:cur.a,y:cur.l,er:cur.er,k:cur.k,pa:cur.pa,p:[x,y],q:[w1],e:0});
+    drawPts({s:cur.s,c:cur.c,w:w1,a:cur.a,y:cur.l,er:cur.er,k:cur.k,pa:cur.pa,p:[x,y],e:0});buf.push(x,y);if(buf.length>300)flush(false)}});
+function endStroke(){if(!cur)return;
+  if(cur.k==="l"){if(cur.lq){opStroke(cur.s,me,{c:cur.c,w:cur.w,a:cur.a,y:cur.l,er:0,p:[p0[0],p0[1],cur.lq[0],cur.lq[1]],e:1});redo=[];room.emit("stroke",{s:cur.s,c:cur.c,w:cur.w,a:cur.a,y:cur.l,er:0,p:[p0[0],p0[1],cur.lq[0],cur.lq[1]],e:1})}cur=null;return}
+  drawPts({s:cur.s,c:cur.c,w:cur.w,a:cur.a,y:cur.l,er:cur.er,k:cur.k,pa:cur.pa,p:[],e:1});if(opMap[cur.s])opMap[cur.s].live=false;flush(true)}
+["pointerup","pointercancel"].forEach(t=>cv.addEventListener(t,()=>{pan=null;ptDown=false;endStroke()}));
+// 他の人のカーソル名
+const curEls={};
+function curLabel(peer,d){if(!showNames)return;const n=d.p.length;if(!n)return;const x=d.p[n-2],y=d.p[n-1];let c=curEls[peer];
+  if(!c){const el=document.createElement("div");el.className="cur";$("#zin").appendChild(el);c=curEls[peer]={el,t:0}}
+  c.el.textContent=nameOf(peer);c.el.style.left=(x/GW*100)+"%";c.el.style.top=(y/GH*100)+"%";c.el.style.display="block";clearTimeout(c.t);c.t=setTimeout(()=>{c.el.style.display="none"},1500)}
+// 太さ・濃さ（スライダーと数値）
+const wtool=()=>W[tool]!=null?tool:"p";
+$("#rw").addEventListener("input",e=>{W[wtool()]=t2w(+e.target.value);$("#rwn").value=W[wtool()]});
+$("#rwn").addEventListener("input",e=>{let v=+e.target.value;if(!(v>0))return;v=Math.min(300,Math.max(.5,v));W[wtool()]=v;$("#rw").value=w2t(v)});
+$("#ra").addEventListener("input",e=>{$("#ran").value=e.target.value});
+$("#ran").addEventListener("input",e=>{let v=+e.target.value;if(!(v>0))return;v=Math.min(100,Math.max(10,v));$("#ra").value=v});
+// 画面にちょうど収める
+function fitStage(){const st=$("#stage"),dk=$("#dock"),rt=$("#right");cvRect=null;
+  if(!(S&&(S.ph==="draw"||S.ph==="reveal"||S.ph==="zi"||S.ph==="es"||S.ph==="wd"||S.ph==="wf"))){st.style.maxWidth="";rt.style.height="";return}
+  const top=st.getBoundingClientRect().top+scrollY;
+  const avail=innerHeight-top-dk.offsetHeight-6;st.style.maxWidth=Math.max(260,avail*1.5)+"px";
+  rt.style.height=innerWidth>=820?st.offsetHeight+"px":""}
+addEventListener("resize",()=>{cvRect=null;if(room)fitStage()});addEventListener("scroll",()=>{cvRect=null},true);
+// 上のボタン
+$("#pt").onclick=()=>{plsOff=!plsOff;$("#pt").textContent="👥アバター:"+(plsOff?"OFF":"ON");render()};
+$("#sk").onclick=()=>{skipMe=!skipMe;$("#sk").textContent="🚽描き手拒否:"+(skipMe?"ON":"OFF");room.presence({skip:skipMe})};
+$("#nmT").onclick=()=>{showNames=!showNames;$("#nmT").textContent="🏷名前:"+(showNames?"ON":"OFF");if(!showNames)Object.values(curEls).forEach(c=>c.el.style.display="none")};
+$("#rr").onclick=()=>room.emit("reroll");
+$("#stm").onchange=()=>{if(isHost&&H){H.stream=$("#stm").checked;bc()}};
+$("#ts").onchange=()=>{if(isHost&&H){H.test=$("#ts").checked;bc()}};
+$("#gp").onchange=()=>{if(isHost&&H){H.noP=!$("#gp").checked;bc()}};$("#gl").onchange=()=>{if(isHost&&H){H.noL=!$("#gl").checked;bc()}};
+$("#md").onchange=e=>{if(isHost&&H){H.mode=e.target.value;bc()}};
+$("#otb").onclick=()=>{if(!isHost||H.ph!=="lobby")return;const to=$("#ots").value;if(!to||to===me)return;
+  room.emit("newhost",{to,sc:H.sc,pool:H.pool,only:H.only,time:H.time,mode:H.mode,noP:H.noP,noL:H.noL,test:H.test,stream:H.stream});clearInterval(beatT);xfer=to;isHost=false;hostPeer=to;H=null;addChat({sys:"🔑 オーナーを譲りました。"});render()};
+
+$("#rkb").onclick=()=>{rkRender();rkSync(false);$("#rkov").hidden=false};
+$("#rkx").onclick=()=>{$("#rkov").hidden=true};
+$("#rkov").addEventListener("click",e=>{if(e.target.id==="rkov")$("#rkov").hidden=true});
+rkLoad();rkRender();rkSync(true);
+wallLoad();wallRender();wallSync();let wrT=0;addEventListener("resize",()=>{clearTimeout(wrT);wrT=setTimeout(wallRender,250)});
+</script></body></html>
+`;
+const fs=require("fs"),path=require("path");
+const BF=path.join(__dirname,"blackout.mp3");
+const WF=path.join(__dirname,"wall.json");let WALL=[];
+try{WALL=JSON.parse(fs.readFileSync(WF,"utf8")).filter(x=>x&&/^[a-z0-9]{6,20}$/.test(x.id)&&typeof x.d==="string"&&x.d.startsWith("data:image/jpeg;base64,")&&x.d.length<140000).slice(-100)}catch(e){}
+const RF=path.join(__dirname,"rank.json");const RANK_EPOCH=2;let RANK={score:[],streak:[],epoch:RANK_EPOCH};
+function rkClean(a){return (Array.isArray(a)?a:[]).filter(x=>x&&typeof x.n==="string"&&Number.isFinite(+x.v)).slice(0,20).map(x=>({n:x.n.slice(0,12),av:Math.max(0,Math.min(16,Math.floor(+x.av||0))),v:Math.min(1e9,Math.max(0,Math.floor(+x.v))),t:Math.floor(+x.t||0)}))}
+function rkMerge(a,b){const m=new Map();[...a,...b].forEach(x=>{if(!m.has(x.n)||m.get(x.n).v<x.v)m.set(x.n,x)});return [...m.values()].sort((p,q)=>q.v-p.v).slice(0,5)}
+try{const j=JSON.parse(fs.readFileSync(RF,"utf8"));if((j.epoch|0)===RANK_EPOCH)RANK={score:rkMerge([],rkClean(j.score)),streak:rkMerge([],rkClean(j.streak)),epoch:RANK_EPOCH}}catch(e){}
+const server=http.createServer((q,r)=>{
+  if(q.url.split("?")[0]==="/blackout.mp3"){if(!fs.existsSync(BF)){r.writeHead(404);return r.end()}const b=fs.readFileSync(BF);r.writeHead(200,{"Content-Type":"audio/mpeg","Content-Length":b.length});return r.end(b)}
+  const pu=q.url.split("?")[0];
+  if(pu==="/wall.json"){r.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});return r.end(JSON.stringify(WALL.map(x=>({id:x.id,t:x.t}))))}
+  const wm=/^\/wall\/([a-z0-9]{6,20})\.jpg$/.exec(pu);
+  if(wm){const x=WALL.find(y=>y.id===wm[1]);if(!x){r.writeHead(404);return r.end()}const bf=Buffer.from(x.d.split(",")[1],"base64");r.writeHead(200,{"Content-Type":"image/jpeg","Content-Length":bf.length,"Cache-Control":"max-age=31536000, immutable"});return r.end(bf)}
+  if(pu==="/wall"&&q.method==="POST"){let bd="";q.on("data",c=>{bd+=c;if(bd.length>200000)q.destroy()});q.on("end",()=>{try{const j=JSON.parse(bd);if(/^[a-z0-9]{6,20}$/.test(j.id)&&typeof j.d==="string"&&j.d.startsWith("data:image/jpeg;base64,")&&j.d.length<140000&&!WALL.some(y=>y.id===j.id)){WALL.push({id:j.id,t:Math.floor(+j.t||Date.now()),d:j.d});WALL.sort((p,q2)=>p.t-q2.t);WALL=WALL.slice(-100);try{fs.writeFileSync(WF,JSON.stringify(WALL))}catch(e){}}}catch(e){}r.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});r.end("{\"ok\":true}")});return}
+  if(pu==="/rank.json"){r.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});return r.end(JSON.stringify(RANK))}
+  if(pu==="/rank"&&q.method==="POST"){let b="";q.on("data",c=>{b+=c;if(b.length>8000)q.destroy()});q.on("end",()=>{try{const j=JSON.parse(b);if((j.epoch|0)===RANK_EPOCH){RANK.score=rkMerge(RANK.score,rkClean(j.score));RANK.streak=rkMerge(RANK.streak,rkClean(j.streak));try{fs.writeFileSync(RF,JSON.stringify(RANK))}catch(e){}}}catch(e){}r.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});r.end(JSON.stringify(RANK))});return}if(/^\/(bgm[123]\.mp3|extra\.mp4|chaos\.txt|words\.txt|allgood\.mp4|start\.mp3|ogp\.jpg|myturn\.mp3|cr(0[1-9]|1[0-9])\.mp4|cr20\.mp3|ci[1-8]\.(?:jpg|png|gif))$/.test(pu)){const f=path.join(__dirname,pu.slice(1));
+    if(!fs.existsSync(f)){r.writeHead(404);return r.end()}
+    const ct=pu.endsWith(".mp4")?"video/mp4":pu.endsWith(".txt")?"text/plain; charset=utf-8":pu.endsWith(".jpg")?"image/jpeg":pu.endsWith(".png")?"image/png":pu.endsWith(".gif")?"image/gif":"audio/mpeg",b=fs.readFileSync(f),m=/bytes=(\d*)-(\d*)/.exec(q.headers.range||"");
+    if(m){const st=m[1]?+m[1]:0,en=m[2]?Math.min(+m[2],b.length-1):b.length-1;
+      r.writeHead(206,{"Content-Type":ct,"Accept-Ranges":"bytes","Content-Range":"bytes "+st+"-"+en+"/"+b.length,"Content-Length":en-st+1});return r.end(b.slice(st,en+1))}
+    r.writeHead(200,{"Content-Type":ct,"Accept-Ranges":"bytes","Content-Length":b.length});return r.end(b)}
+  if(/^\/av([1-9]|1[0-6])\.jpg$/.test(pu)){const f=path.join(__dirname,pu.slice(1));if(!fs.existsSync(f)){r.writeHead(404);return r.end()}const b=fs.readFileSync(f);r.writeHead(200,{"Content-Type":"image/jpeg","Content-Length":b.length,"Cache-Control":"max-age=300"});return r.end(b)}
+  const origin=String(q.headers["x-forwarded-proto"]||"http").split(",")[0].trim()+"://"+String(q.headers.host||"localhost");
+  r.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});r.end(HTML.split("__ORIGIN__").join(origin))});
+const wss=new WebSocketServer({server});
+const rooms=new Map();let seq=0;
+function send(w,o){if(w.readyState===1)w.send(JSON.stringify(o))}
+function pushPeers(rm,joined){const list=[...rm].map(w=>({peer:w.id,presence:w.pr,off:w.readyState!==1}));rm.forEach(w=>send(w,{k:"peers",peers:list,joined:joined||[]}))}
+wss.on("connection",ws=>{
+  ws.id="p"+(++seq);ws.pr={};ws.rm=null;
+  ws.on("message",raw=>{
+    let m;try{m=JSON.parse(raw)}catch(e){return}
+    if(m.k==="join"&&!ws.rm){
+      const code=String(m.room||"").slice(0,24);
+      if(!rooms.has(code))rooms.set(code,new Set());
+      const rm=rooms.get(code);ws.rm=rm;ws.code=code;let again=false;
+      if(/^[a-z0-9]{6,24}$/.test(String(m.uid||""))){ws.id="p"+m.uid;
+        for(const o of [...rm]){if(o.id===ws.id&&o!==ws){again=true;ws.pr=o.pr;clearTimeout(o.gc);o.replaced=true;rm.delete(o);try{o.terminate()}catch(e){}}}}
+      rm.add(ws);send(ws,{k:"hi",id:ws.id});pushPeers(rm,again?[]:[ws.id]);
+    }else if(m.k==="pr"&&ws.rm&&m.patch){
+      for(const k in m.patch){if(m.patch[k]===null)delete ws.pr[k];else ws.pr[k]=m.patch[k]}
+      pushPeers(ws.rm,[]);
+    }else if(m.k==="ev"&&ws.rm&&typeof m.topic==="string"){
+      const o={k:"ev",topic:m.topic,data:m.data,peer:ws.id};
+      ws.rm.forEach(w=>send(w,o));
+    }
+  });
+  ws.on("close",()=>{if(!ws.rm||ws.replaced)return;
+    pushPeers(ws.rm,[]);
+    ws.gc=setTimeout(()=>{ws.rm.delete(ws);if(ws.rm.size===0)rooms.delete(ws.code);else pushPeers(ws.rm,[])},90000)});
+});
+server.listen(process.env.PORT||3000);
+
