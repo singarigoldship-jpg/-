@@ -59,7 +59,7 @@ h1,button,select,.bx,.bx b,#hint,.sub,.tb,.ft,.fs,#ans,.fl.ok,#fx b,.pt,#wtxt,#s
 @keyframes fxin{from{transform:scale(1.4);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes fxpop{0%{transform:scale(1.25);opacity:0}15%{opacity:1}100%{transform:scale(.9);opacity:.85}}
 @keyframes fxg{to{opacity:.4}}
-.cur{position:absolute;transform:translate(8px,10px);font-size:10px;background:#000a;color:#fff;border-radius:6px;padding:0 4px;pointer-events:none;white-space:nowrap;z-index:5;display:none}
+.cur{position:absolute;transition:left .09s linear,top .09s linear;transform:translate(8px,10px);font-size:10px;background:#000a;color:#fff;border-radius:6px;padding:0 4px;pointer-events:none;white-space:nowrap;z-index:5;display:none}
 #coopb{text-align:center;font-family:var(--ui);background:#fff3c4;border-bottom:3px solid #e0b97a;padding:3px;font-size:14px}
 .sl input.nm2{flex:0 0 54px;width:54px;border:1px solid var(--line);padding:2px;font-size:12px;background:#fff;border-radius:6px}#zin{position:relative;transform-origin:0 0}
 #cdn{position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;pointer-events:none;font-family:var(--ui);font-size:42vmin;color:#fff;-webkit-text-stroke:6px #e0245e;opacity:0}
@@ -71,7 +71,7 @@ h1,button,select,.bx,.bx b,#hint,.sub,.tb,.ft,.fs,#ans,.fl.ok,#fx b,.pt,#wtxt,#s
 #ag{position:fixed;inset:0;z-index:25;background:#000;overflow:hidden}#ag[hidden]{display:none}
 #ag video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #ag img{position:absolute;left:50%;top:50%;width:min(70vw,640px);border:6px solid #fff;border-radius:12px;box-shadow:0 0 40px #fff;transform:translate(-50%,-50%) scale(.5);opacity:0}
-#ag .agt{position:absolute;left:0;right:0;bottom:10%;text-align:center;font-family:var(--ui);font-size:12vmin;color:#fff;-webkit-text-stroke:3px #e0245e;text-shadow:0 0 25px #ffd54a;opacity:0}.rxb{padding:2px 8px;font-size:18px;background:#fff;box-shadow:0 3px 0 #d9a15f;border:2px solid #d9a15f;border-radius:12px}.rxe{position:absolute;bottom:4%;font-size:26px;animation:rise 2.2s ease-out forwards;pointer-events:none;z-index:3}@keyframes rise{to{transform:translateY(-90px);opacity:0}}.skb{padding:2px;background:#fff;border:2px solid #d9a15f;border-radius:12px;box-shadow:0 3px 0 #d9a15f;line-height:0;cursor:pointer}.skb img{height:44px;width:auto;display:block;pointer-events:none}.skb:active{transform:translateY(2px);box-shadow:0 1px 0 #d9a15f}.stkp{position:absolute;pointer-events:none;z-index:4;max-width:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.28));animation:stkin .3s cubic-bezier(.2,1.4,.4,1) both,stkout .45s ease-in 2.5s forwards}@keyframes stkin{from{transform:scale(.2) rotate(var(--r));opacity:0}to{transform:scale(1) rotate(var(--r));opacity:1}}@keyframes stkout{to{opacity:0;transform:scale(.9) rotate(var(--r))}}
+#ag .agt{position:absolute;left:0;right:0;bottom:10%;text-align:center;font-family:var(--ui);font-size:12vmin;color:#fff;-webkit-text-stroke:3px #e0245e;text-shadow:0 0 25px #ffd54a;opacity:0}.rxb{padding:2px 8px;font-size:18px;background:#fff;box-shadow:0 3px 0 #d9a15f;border:2px solid #d9a15f;border-radius:12px}.rxe{position:absolute;bottom:4%;font-size:26px;animation:rise 2.2s ease-out forwards;pointer-events:none;z-index:3}@keyframes rise{to{transform:translateY(-90px);opacity:0}}#stage,#stage *,#skr,#skr *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}#stage canvas,#skr img{-webkit-user-drag:none}#cv{cursor:crosshair}.skb{padding:2px;background:#fff;border:2px solid #d9a15f;border-radius:12px;box-shadow:0 3px 0 #d9a15f;line-height:0;cursor:pointer}.skb img{height:44px;width:auto;display:block;pointer-events:none}.skb:active{transform:translateY(2px);box-shadow:0 1px 0 #d9a15f}.stkp{position:absolute;pointer-events:none;z-index:4;max-width:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.28));animation:stkin .3s cubic-bezier(.2,1.4,.4,1) both,stkout .45s ease-in 2.5s forwards}@keyframes stkin{from{transform:scale(.2) rotate(var(--r));opacity:0}to{transform:scale(1) rotate(var(--r));opacity:1}}@keyframes stkout{to{opacity:0;transform:scale(.9) rotate(var(--r))}}
 #fin{position:fixed;inset:0;z-index:15;background:linear-gradient(160deg,#cdeeb8,#9ad8a8 60%,#7cc7b0);display:flex;flex-direction:column;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));gap:8px;overflow-y:auto}
 #fin[hidden]{display:none}
 .ft{font-size:17px;text-align:center;color:#fff;background:linear-gradient(#d9a15f,#b87a3b);border:3px solid #7a4a22;border-radius:14px;padding:6px 8px;text-shadow:1px 1px 0 #7a4a22}
@@ -1340,6 +1340,11 @@ function geoOf(o,final){
         X.push(h1*x1+h2_*t1x+h3*x2+h4*t2x);Y.push(h1*y1+h2_*t1y+h3*y2+h4*t2y);
         Wd.push(cw[i]+(cw[i+1]-cw[i])*t)}}
     X.push(cx[m-1]);Y.push(cy[m-1]);Wd.push(cw[m-1]);seg.push(X.length-1)}
+  // 常時かかる軽い平滑（決定的なので同期・Undoでも同じ形）: 太さは弧長方向になめらかに、中心線は微小な折れを均す
+  if(o.k!=="l"&&X.length>6){const R=9,bp=(a)=>{const n=a.length,pre=new Float64Array(n+1),out=new Array(n);for(let i=0;i<n;i++)pre[i+1]=pre[i]+a[i];
+      for(let i=0;i<n;i++){const lo=Math.max(0,i-R),hi=Math.min(n-1,i+R);out[i]=(pre[hi+1]-pre[lo])/(hi-lo+1)}return out};
+    const w2=bp(bp(Wd));for(let i=0;i<Wd.length;i++)Wd[i]=w2[i];
+    for(let pass=0;pass<2;pass++){let px0=X[0],py0=Y[0];for(let i=1;i<X.length-1;i++){const nx=(px0+2*X[i]+X[i+1])/4,ny=(py0+2*Y[i]+Y[i+1])/4;px0=X[i];py0=Y[i];X[i]=nx;Y[i]=ny}}}
   const n=X.length,S=new Array(n);S[0]=0;for(let i=1;i<n;i++)S[i]=S[i-1]+Math.hypot(X[i]-X[i-1],Y[i]-Y[i-1]);
   const tot=S[n-1];
   // 筆: 筆圧なし入力（マウス等）では入り抜きを自動で付ける
@@ -1354,7 +1359,7 @@ var SCT=new Float64Array(0),SCU=new Float64Array(0);
 function tangents(X,Y,i0,i1,own){const n=X.length;let tx,ty;
   if(own){tx=new Array(n);ty=new Array(n)}else{if(SCT.length<n){SCT=new Float64Array(n+1024);SCU=new Float64Array(n+1024)}tx=SCT;ty=SCU}
   let px=1,py=0;
-  for(let i=i0;i<=i1;i++){const a=Math.max(0,i-2),b=Math.min(n-1,i+2);let dx=X[b]-X[a],dy=Y[b]-Y[a];const l=Math.hypot(dx,dy);
+  for(let i=i0;i<=i1;i++){const a=Math.max(0,i-3),b=Math.min(n-1,i+3);let dx=X[b]-X[a],dy=Y[b]-Y[a];const l=Math.hypot(dx,dy);
     if(l<1e-9){dx=px;dy=py}else{dx/=l;dy/=l}tx[i]=dx;ty[i]=dy;px=dx;py=dy}
   return[tx,ty]}
 function capPts(p,cx,cy,r,nx,ny,tx,ty,a0,a1){const st=Math.max(3,Math.min(14,Math.ceil(r*.5)+3));
@@ -1379,7 +1384,7 @@ function ribbonPath(p,X,Y,W,i0,i1,cs,ce,ds){
 // ---- ストロークを ctx に描く（不透明のまま。不透明度は呼び出し側で1回だけ掛ける）----
 function drawBrush(x,o,g,i0,i1,cs,ce){
   // 範囲[i0,i1]だけを描く。前後3サンプルの余白を含めて計算するので、区間をまたいでも形は全体描画と同じになる
-  const n=g.n,A=Math.max(0,i0-3),Bn=Math.min(n-1,i1+3),len=Bn-A+1;
+  const n=g.n,A=Math.max(0,i0-7),Bn=Math.min(n-1,i1+7),len=Bn-A+1;
   const X=g.X.slice(A,Bn+1),Y=g.Y.slice(A,Bn+1),Wd=g.W.slice(A,Bn+1),S=g.S.slice(A,Bn+1);
   const j0=i0-A,j1=i1-A,rn=rng(hash32(o.id)),rgb=hexRgb(o.c),w0=o.w,ds=g.ds;
   const T=tangents(X,Y,0,len-1,true),tx=T[0],ty=T[1],dry=new Array(len);
@@ -1429,7 +1434,7 @@ function eraseStep(o,final){
   // ライブ描画でも再描画(Undo/Redo・同期)でも同じ図形を同じ順に適用でき、結果がピクセル単位で一致する
   const g=geoOf(o,final);if(!g)return;
   const K=32,m=o.p.length>>1;let st=o._ei||0;
-  const lim=final?g.n-1:(m>=3?g.seg[m-2]-2:0);
+  const lim=final?g.n-1:(m>=3?g.seg[m-2]-28:0);
   const blk=(a,b)=>{const p=new Path2D();ribbonPath(p,g.X,g.Y,g.W,a,b,true,true,g.ds);
     const lx=LX[o.l];lx.save();lx.globalCompositeOperation="destination-out";lx.fillStyle="#000";lx.fill(p);lx.restore()};
   while(st+K<=lim){blk(st,st+K);st+=K}
@@ -1458,7 +1463,7 @@ function pvFrame(){PVRAF=0;for(const id in LIVE){const L=LIVE[id];if(!L.dirty)co
 function paintLive(L){const o=L.o;
   if(!L.pv){eraseStep(o,false);return}
   const g=geoOf(o,false),x=L.pv.x;x.clearRect(0,0,GW,GH);if(!g)return;
-  const SEC=o.k==="b"?96:o.k==="m"?600:300,OV=4,m=o.p.length>>1,lim=m>=3?g.seg[m-2]-4:0;
+  const SEC=o.k==="b"?96:o.k==="m"?600:300,OV=4,m=o.p.length>>1,lim=m>=3?g.seg[m-2]-28:0;
   while(L.fz+SEC<=lim){if(!L.F)L.F=getF();drawStroke(L.F.x,o,g,Math.max(0,L.fz-OV),L.fz+SEC,L.fz===0,false);L.fz+=SEC}
   if(L.F)x.drawImage(L.F.c,0,0);
   const i0=L.fz>0?Math.max(0,L.fz-OV):0;drawStroke(x,o,g,i0,g.n-1,i0===0,true)}
@@ -1547,28 +1552,41 @@ function flush(end){if(!cur)return;
     if(cur.ps)d.ps=cur.ps;if(cur.qb&&cur.qb.some(v=>v!==cur.w))d.q=cur.qb.slice();cur.qb=[];buf=[];room.emit("stroke",d)}
   if(end){clearInterval(ft);cur=null}}
 let ptDown=false;
-function prW(e,c,pure){if(!pressOn||c.k==="l")return c.w;const p=e.pressure,real=e.pointerType==="pen"||(p>0&&p!==.5&&p!==1);if(!real)return c.w;if(!pure&&!pressSeen){pressSeen=true;if(window.pbSet)window.pbSet()}const pr=Math.max(p,.02),sp=c.sp==null?pr:c.sp+(pr-c.sp)*.45;if(!pure)c.sp=sp;return Math.max(Math.min(c.w,.8),c.w*(.03+1.15*Math.pow(sp,1.7)))}
+function prW(e,c,pure){if(!pressOn||c.k==="l")return c.w;const p=e.pressure,real=e.pointerType==="pen"||(p>0&&p!==.5&&p!==1);if(!real)return c.w;if(!pure&&!pressSeen){pressSeen=true;if(window.pbSet)window.pbSet()}
+  // 直近3点の中央値で突発的な外れ値を除き、時間(τ=55ms)ベースの指数平滑でなめらかにする（イベント間隔に左右されない）
+  const raw=Math.max(p,.02),h=c.ph||(c.ph=[raw,raw,raw]),m3=[h[1],h[2],raw].sort((a,b)=>a-b)[1];
+  const t=e.timeStamp||performance.now();let sp=c.sp==null?m3:c.sp;
+  if(c.sp!=null){const dt=Math.max(1,Math.min(60,t-(c.spt||t)));sp=c.sp+(m3-c.sp)*(1-Math.exp(-dt/55))}
+  if(!pure){c.sp=sp;c.spt=t;h[0]=h[1];h[1]=h[2];h[2]=raw}
+  return Math.max(Math.min(c.w,.8),c.w*(.03+1.15*Math.pow(sp,1.7)))}
 // 点を1つ追加（保存・送信バッファ・描画の3か所に同じ値を入れる。送る値と描く値を一致させる）
 function addPt(x,y,w){const o=opMap[cur.s];if(!o)return;x=Math.round(x*10)/10;y=Math.round(y*10)/10;w=Math.round(w*10)/10;
   o.p.push(x,y);o.q.push(w);buf.push(x,y);cur.qb.push(w);liveTouch(o)}
 function beginStroke(e,x,y){const s=style();cur={s:me+"-"+(++sid),k:tool,l:layer,er:tool==="e"?1:0,qb:[],sp:null,...s,st:(tool==="e"||tool==="l")?0:ENGK.stab,ps:(tool==="e"||tool==="l")?0:ENGK.post};
   if(tool==="l"){snap=LX[layer].getImageData(0,0,GW,GH);p0=[x,y];return}
-  cur.sx=cur.rx=cur.lx=x;cur.sy=cur.ry=cur.ly=y;
+  cur.sx=cur.rx=cur.lx=x;cur.sy=cur.ry=cur.ly=y;cur.f={x,y,v:0,t:e.timeStamp||performance.now()};
   const w0=prW(e,cur);cur.lw=w0;
   opStroke(cur.s,me,{c:cur.c,w:cur.w,a:cur.a,y:cur.l,er:cur.er,k:cur.k,pa:cur.pa,ps:cur.ps,p:[],e:0});redo=[];
   addPt(x,y,w0);ft=setInterval(()=>flush(false),70)}
-// 手ぶれ補正（リアルタイム）: 紐（ロープ）で引きずる＋軽い平滑。0なら素通しで遅延なし
-function strokeMove(ev){const f=ptf(ev),x=f[0],y=f[1];cur.lx=x;cur.ly=y;const w=prW(ev,cur);cur.lw=w;let px=x,py=y;
-  if(cur.st>0){const R=cur.st*1.1/zm,dx=x-cur.rx,dy=y-cur.ry,d=Math.hypot(dx,dy);if(d>R){const k=(d-R)/d;cur.rx+=dx*k;cur.ry+=dy*k}
+// 入力の位置フィルタ(One Euro): 止まっている/ゆっくりの時は強く(座標の1px刻みの量子化ノイズを除去)、速い時は弱く(遅れを出さない)
+function oneEuro(c,x,y,t){let f=c.f;if(!f){c.f={x,y,v:0,t};return[x,y]}
+  const dt=Math.max(1,Math.min(50,t-f.t));f.t=t;const sp=Math.hypot(x-f.x,y-f.y)/dt*1000;
+  f.v+=(sp-f.v)*(1-Math.exp(-dt/80));
+  const fc=3.5+.05*f.v,a=1-Math.exp(-2*Math.PI*fc*dt/1000);f.x+=(x-f.x)*a;f.y+=(y-f.y)*a;return[f.x,f.y]}
+// 手ぶれ補正（リアルタイム・スライダー）: 紐で引きずる＋軽い平滑。0でも上の位置フィルタは常にかかる
+function strokeMove(ev){const f=ptf(ev),x=f[0],y=f[1];cur.lx=x;cur.ly=y;const w=prW(ev,cur);cur.lw=w;
+  const e1=oneEuro(cur,x,y,ev.timeStamp||performance.now());let px=e1[0],py=e1[1];
+  if(cur.st>0){const R=cur.st*1.1/zm,dx=px-cur.rx,dy=py-cur.ry,d=Math.hypot(dx,dy);if(d>R){const k=(d-R)/d;cur.rx+=dx*k;cur.ry+=dy*k}
     const a=1/(1+cur.st*.25);cur.sx+=(cur.rx-cur.sx)*a;cur.sy+=(cur.ry-cur.sy)*a;px=cur.sx;py=cur.sy}
-  else{cur.sx=x;cur.sy=y}
+  else{cur.sx=px;cur.sy=py}
   const o=opMap[cur.s];if(!o)return;const n=o.p.length,md=cur.st>0?.6:.3;
   if(n&&Math.hypot(o.p[n-2]-px,o.p[n-1]-py)<md)return;
   addPt(px,py,w);if(buf.length>300)flush(false)}
-// 予測点（表示だけ。保存も送信もしない）で描画の遅れを小さくする
-function strokePredict(e){if(!cur||cur.k==="l"||cur.st>0||cur.er)return;const o=opMap[cur.s];if(!o)return;let pr=null;
-  if(e.getPredictedEvents){const l=e.getPredictedEvents();if(l&&l.length){pr=[];for(const ev of l.slice(0,3)){if(outside(ev))break;const f=ptf(ev);pr.push([f[0],f[1],Math.max(.7,Math.round(prW(ev,cur,true)*10)/10)])}}}
-  o._pred=pr&&pr.length?pr:null;liveTouch(o)}
+// 予測点は外れた時にペン先がバタつくため使用しない
+function strokePredict(e){}
+
+// キャンバス/スタンプ上の長押しで「画像をコピー」等のメニューが出ないようにする
+["contextmenu","dragstart","selectstart"].forEach(t=>{["#stage","#skr"].forEach(q=>{const el=document.querySelector(q);if(el)el.addEventListener(t,ev=>ev.preventDefault())})});
 function style(){const a=+$("#ra").value/100;
   if(tool==="m")return{c:col,w:W.m,a:a*.5};
   if(tool==="e")return{c:"#ffffff",w:W.e,a:1};
@@ -1590,7 +1608,7 @@ function endStroke(){if(!cur)return;
   if(cur.k==="l"){if(cur.lq){LX[cur.l].putImageData(snap,0,0);const d={s:cur.s,c:cur.c,w:cur.w,a:cur.a,y:cur.l,er:0,k:"l",p:[p0[0],p0[1],cur.lq[0],cur.lq[1]],e:1};opStroke(cur.s,me,d);redo=[];room.emit("stroke",d)}cur=null;return}
   const o=opMap[cur.s];
   // 手ぶれ補正の「遅れ」を、ペン先の最終位置まで追いつかせる
-  if(cur.st>0&&o){const dx=cur.lx-cur.sx,dy=cur.ly-cur.sy,dd=Math.hypot(dx,dy);if(dd>.5){const n=Math.min(80,Math.ceil(dd/1.5));for(let i=1;i<=n;i++)addPt(cur.sx+dx*i/n,cur.sy+dy*i/n,cur.lw)}}
+  if(o){const dx=cur.lx-cur.sx,dy=cur.ly-cur.sy,dd=Math.hypot(dx,dy);if(dd>.5){const n=Math.min(80,Math.ceil(dd/1.5));for(let i=1;i<=n;i++)addPt(cur.sx+dx*i/n,cur.sy+dy*i/n,cur.lw)}}
   if(o)o._pred=null;
   flush(true);if(o)finishStroke(o)}
 ["pointerup","pointercancel"].forEach(t=>cv.addEventListener(t,()=>{pan=null;ptDown=false;endStroke()}));
