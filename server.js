@@ -761,6 +761,7 @@ $("#itos").onclick=itoChat;$("#itoi").addEventListener("keydown",e=>{if(e.key===
 // ===== 全員一致モード =====
 const ziHere=()=>new Set(room.peers().map(p=>p.peer));
 const ziNm=p=>(H.sc[p]||{}).n||"?";
+function shufArr(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const x=a[i];a[i]=a[j];a[j]=x}return a}
 function ziPub(){const I=H.zi;return{st:I.st,i:I.i,n:I.order.length,tp:I.tp||null,th:I.th||"",ps:I.ps||[],dd:Object.keys(I.imgs),sh:I.sh,res:I.res||null,mt:I.mt,log:I.log,col:!!I.col}}
 function ziStart(){const ps=room.peers().map(p=>p.peer);if(ps.length<2)return;clearTimeout(H.zT);clearTimeout(H.tm);H.gn=(H.gn||0)+1;
   const order=ps.slice();for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const x=order[i];order[i]=order[j];order[j]=x}
@@ -769,7 +770,7 @@ function ziStart(){const ps=room.peers().map(p=>p.peer);if(ps.length<2)return;cl
 function ziNextTheme(){const I=H.zi;if(!I||H.ph!=="zi")return;clearTimeout(H.zT);const here=ziHere();
   I.i++;while(I.i<I.order.length&&!here.has(I.order[I.i]))I.i++;
   if(I.i>=I.order.length||here.size<2){ziFin();return}
-  I.tp=I.order[I.i];I.ps=[...here];I.th="";I.imgs={};I.sh=[];I.res=null;I.col=false;I.st="theme";H.idx=I.i;H.end=Date.now()+120000;bc();H.zT=setTimeout(ziNextTheme,120000)}
+  I.tp=I.order[I.i];I.ps=shufArr([...here]);I.th="";I.imgs={};I.sh=[];I.res=null;I.col=false;I.st="theme";H.idx=I.i;H.end=Date.now()+120000;bc();H.zT=setTimeout(ziNextTheme,120000)}
 function ziSetTheme(t){const I=H.zi;if(!I||I.st!=="theme")return;clearTimeout(H.zT);I.th=t;I.st="draw";const T=H.time||180000;H.end=Date.now()+T;bc();H.zT=setTimeout(ziTimeUp,T)}
 function ziTimeUp(){const I=H.zi;if(!I||I.st!=="draw")return;clearTimeout(H.zT);I.col=true;room.emit("zreq");bc();H.zT=setTimeout(ziShowStart,4500)}
 function ziShowStart(){const I=H.zi;if(!I||I.st!=="draw")return;clearTimeout(H.zT);I.st="show";I.sh=[];H.end=Date.now()+600000;bc()}
@@ -935,7 +936,7 @@ function wdFreeSend(){const I=H.wd;if(I&&I.tp&&I.free)room.emit("wdfree",{to:I.t
 function wdNextTheme(){const I=H.wd;if(!I||H.ph!=="wd")return;clearTimeout(H.zT);const here=wdHere();
   I.i++;while(I.i<I.order.length&&!here.has(I.order[I.i]))I.i++;
   if(I.i>=I.order.length||here.size<3){wdFin();return}
-  I.tp=I.order[I.i];I.ps=[...here];I.th="";I.imgs={};I.ord=null;I.g=null;I.ok=null;I.all=false;I.col=false;I.st="theme";H.idx=I.i;H.end=Date.now()+120000;
+  I.tp=I.order[I.i];I.ps=shufArr([...here]);I.th="";I.imgs={};I.ord=null;I.g=null;I.ok=null;I.all=false;I.col=false;I.st="theme";H.idx=I.i;H.end=Date.now()+120000;
   wdFreeSend();bc();H.zT=setTimeout(wdNextTheme,120000)}
 function wdSetTheme(t){const I=H.wd;if(!I||I.st!=="theme")return;clearTimeout(H.zT);I.th=t;I.st="draw";const T=H.time||180000;H.end=Date.now()+T;wdFreeSend();bc();H.zT=setTimeout(wdTimeUp,T)}
 function wdTimeUp(){const I=H.wd;if(!I||I.st!=="draw")return;clearTimeout(H.zT);I.col=true;room.emit("wdreq");bc();H.zT=setTimeout(wdGuessStart,4500)}
@@ -1481,7 +1482,7 @@ function cleanStroke(d){
   const r={s:d.s,c:/^#[0-9a-f]{6}$/i.test(d.c||"")?d.c:"#000000",w:num(d.w,.5,300,6),a:num(d.a,.05,1,1),y:clamp(d.y|0,0,2),er:d.er?1:0,
     k:/^[pmlebc]$/.test(d.k||"")?d.k:undefined,pa:d.pa==null?undefined:num(d.pa,0,1,1),ps:clamp(d.ps|0,0,10),e:d.e?1:0,p:[]};
   const n=Math.min(d.p.length>>1,3000);
-  for(let i=0;i<n;i++){const x=+d.p[2*i],y=+d.p[2*i+1];if(!isFinite(x)||!isFinite(y))continue;r.p.push(clamp(x,-100,GW+100),clamp(y,-100,GH+100))}
+  for(let i=0;i<n;i++){const x=+d.p[2*i],y=+d.p[2*i+1];if(!isFinite(x)||!isFinite(y))continue;r.p.push(clamp(x,-320,GW+320),clamp(y,-320,GH+320))}
   if(Array.isArray(d.q)&&d.q.length){r.q=[];for(let i=0;i<r.p.length>>1;i++)r.q.push(d.q[i]==null?0:num(d.q[i],.3,400,0))}
   return r}
 
@@ -1546,7 +1547,8 @@ function rect(){return cvRect||(cvRect=cv.getBoundingClientRect())}
 function pt(e){const r=rect();return[Math.max(0,Math.min(GW-1,Math.round((e.clientX-r.left)/r.width*GW))),Math.max(0,Math.min(GH-1,Math.round((e.clientY-r.top)/r.height*GH)))]}
 function outside(e){const r=rect(),x=(e.clientX-r.left)/r.width*GW,y=(e.clientY-r.top)/r.height*GH;return x<0||y<0||x>GW-1||y>GH-1}
 // ===== 入力側（手ぶれ補正・筆圧・予測・同期送信）=====
-function ptf(e){const r=rect();return[Math.max(0,Math.min(GW-1,(e.clientX-r.left)/r.width*GW)),Math.max(0,Math.min(GH-1,(e.clientY-r.top)/r.height*GH))]}
+// ストロークの座標はキャンバスの外(±300px)まで許す。枠の外へ出ても1本の線のまま続き、戻ってきても別ストロークにならない
+function ptf(e){const r=rect();return[Math.max(-300,Math.min(GW+300,(e.clientX-r.left)/r.width*GW)),Math.max(-300,Math.min(GH+300,(e.clientY-r.top)/r.height*GH))]}
 function flush(end){if(!cur)return;
   if(cur.k!=="l"&&(buf.length||end)){const d={s:cur.s,c:cur.c,w:cur.w,a:cur.a,y:cur.l,er:cur.er,k:cur.k,pa:cur.pa,p:buf,e:end?1:0};
     if(cur.ps)d.ps=cur.ps;if(cur.qb&&cur.qb.some(v=>v!==cur.w))d.q=cur.qb.slice();cur.qb=[];buf=[];room.emit("stroke",d)}
@@ -1587,6 +1589,9 @@ function strokePredict(e){}
 
 // キャンバス/スタンプ上の長押しで「画像をコピー」等のメニューが出ないようにする
 ["contextmenu","dragstart","selectstart"].forEach(t=>{["#stage","#skr"].forEach(q=>{const el=document.querySelector(q);if(el)el.addEventListener(t,ev=>ev.preventDefault())})});
+
+// ポインタを見失った(キャプチャが外れた)ときもストロークを確定する
+cv.addEventListener("lostpointercapture",()=>{if(cur&&ptDown){ptDown=false;endStroke()}});
 function style(){const a=+$("#ra").value/100;
   if(tool==="m")return{c:col,w:W.m,a:a*.5};
   if(tool==="e")return{c:"#ffffff",w:W.e,a:1};
@@ -1599,7 +1604,7 @@ cv.addEventListener("pointermove",e=>{if(pan){zx+=e.clientX-pan.x;zy+=e.clientY-
   if(!can()){ptDown=false;return}
   const list=(e.getCoalescedEvents&&e.getCoalescedEvents().length)?e.getCoalescedEvents():[e];
   for(const ev of list){
-    if(outside(ev)){if(cur&&cur.k!=="l")endStroke();continue}
+    if(outside(ev)){if(cur&&cur.k==="l")endStroke();if(!cur||cur.k==="l")continue}
     const[x,y]=pt(ev);
     if(!cur){if(tool!=="l"){const f=ptf(ev);beginStroke(ev,f[0],f[1])}continue}
     if(cur.k==="l"){const lx=LX[cur.l];lx.putImageData(snap,0,0);lx.save();lx.globalAlpha=cur.a;lx.strokeStyle=cur.c;lx.lineWidth=cur.w;lx.lineCap="round";lx.beginPath();lx.moveTo(p0[0],p0[1]);lx.lineTo(x,y);lx.stroke();lx.restore();cur.lq=[x,y];continue}
@@ -1608,7 +1613,7 @@ function endStroke(){if(!cur)return;
   if(cur.k==="l"){if(cur.lq){LX[cur.l].putImageData(snap,0,0);const d={s:cur.s,c:cur.c,w:cur.w,a:cur.a,y:cur.l,er:0,k:"l",p:[p0[0],p0[1],cur.lq[0],cur.lq[1]],e:1};opStroke(cur.s,me,d);redo=[];room.emit("stroke",d)}cur=null;return}
   const o=opMap[cur.s];
   // 手ぶれ補正の「遅れ」を、ペン先の最終位置まで追いつかせる
-  if(o){const dx=cur.lx-cur.sx,dy=cur.ly-cur.sy,dd=Math.hypot(dx,dy);if(dd>.5){const n=Math.min(80,Math.ceil(dd/1.5));for(let i=1;i<=n;i++)addPt(cur.sx+dx*i/n,cur.sy+dy*i/n,cur.lw)}}
+  if(o){const dx=cur.lx-cur.sx,dy=cur.ly-cur.sy,dd=Math.hypot(dx,dy);if(dd>.05){const n=Math.max(1,Math.min(80,Math.ceil(dd/1.5)));for(let i=1;i<=n;i++)addPt(cur.sx+dx*i/n,cur.sy+dy*i/n,cur.lw)}}
   if(o)o._pred=null;
   flush(true);if(o)finishStroke(o)}
 ["pointerup","pointercancel"].forEach(t=>cv.addEventListener(t,()=>{pan=null;ptDown=false;endStroke()}));
